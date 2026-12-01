@@ -306,11 +306,29 @@
   color: var(--text-secondary);
 }
 
-.main-page__loading-more {
-  text-align: center;
-  font-size: 13px;
-  color: var(--text-secondary);
-  padding: 4px 0 8px;
+/* Tiny inline loader next to the recipe count while recipes are still loading */
+.main-page__spinner {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  margin-inline-start: 6px;
+  vertical-align: -1px;
+  border: 2px solid var(--primary-mid);
+  border-top-color: var(--primary-dark);
+  border-radius: 50%;
+  animation: main-page-spin 0.8s linear infinite;
+}
+
+@keyframes main-page-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .main-page__spinner {
+    animation-duration: 2.4s;
+  }
 }
 
 .main-page__partial-error {
