@@ -1,10 +1,12 @@
 import { useState } from 'react'
-import { Search, X } from 'lucide-react'
+import { Search, X, RefreshCw } from 'lucide-react'
 import { tagLabel, recipeCategoryList } from '../../lib/recipeCatalog.js'
 import { RecipeRow } from '../../components/RecipeRow/RecipeRow.jsx'
 import CategoryIcon from '../../components/CategoryIcon/CategoryIcon.jsx'
 import logo from '../../assets/logo.png'
 import icon from '../../assets/logo-image.png'
+import { useIsStandalone } from '../../hooks/useIsStandalone.js'
+import { refreshApp } from '../../lib/pwa.js'
 import './MainPage.css'
 
 export function MainPage({
@@ -45,9 +47,28 @@ export function MainPage({
     />
   ) : null
 
+  const isStandalone = useIsStandalone()
+  const [refreshing, setRefreshing] = useState(false)
+
   return (
     <div className='main-page' dir='rtl'>
       <div className='main-page__header-wrap'>
+        {isStandalone && (
+          <div className='main-page__header-refresh'>
+            <button
+              type='button'
+              className={`main-page__header-refresh-btn${refreshing ? ' main-page__header-refresh-btn--spinning' : ''}`}
+              aria-label='רענון האפליקציה'
+              disabled={refreshing}
+              onClick={() => {
+                setRefreshing(true)
+                refreshApp()
+              }}
+            >
+              <RefreshCw size={18} aria-hidden='true' />
+            </button>
+          </div>
+        )}
         <div className='main-page__header-logout'>
           <button
             type='button'
