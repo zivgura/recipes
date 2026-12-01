@@ -1,4 +1,10 @@
-import { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react'
+import {
+  useState,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useCallback
+} from 'react'
 import { useSwipeable } from 'react-swipeable'
 import { ArrowRight, RotateCcw } from 'lucide-react'
 import { fmtAmt } from '../../utils/recipeUtils.js'
@@ -7,6 +13,7 @@ import { Section } from '../../components/Section/Section.jsx'
 import { Step } from '../../components/Step/Step.jsx'
 import { RecipeDone } from '../../components/RecipeDone/RecipeDone.jsx'
 
+import { readProgress, writeProgress } from '../../lib/recipeProgress.js'
 import checkIcon from '../../assets/check-icon.svg'
 import './RecipePage.css'
 
@@ -15,12 +22,17 @@ const MIN_BACK_SWIPE_PX = 56
 const MIN_TAB_SWIPE_PX = 48
 
 export function RecipePage({ recipe, onBack }) {
-  const [scale, setScale] = useState(1)
-  const [done, setDone] = useState({})
-  const [checkedIngs, setCheckedIngs] = useState({})
+  // Restore progress (scale, finished steps, checked ingredients) after a refresh
+  const [saved] = useState(() => readProgress(recipe.id))
+  const [scale, setScale] = useState(saved.scale)
+  const [done, setDone] = useState(saved.done)
+  const [checkedIngs, setCheckedIngs] = useState(saved.checkedIngs)
   // const [recipeLayout, setRecipeLayout] = useState('combined')
   const [recipeTab, setRecipeTab] = useState('ingredients')
   const [recipeDoneDismissed, setRecipeDoneDismissed] = useState(false)
+  useEffect(() => {
+    writeProgress(recipe.id, { scale, done, checkedIngs })
+  }, [recipe.id, scale, done, checkedIngs])
   const isSplit = true
   const showIngredients = !isSplit || recipeTab === 'ingredients'
   const showDirections = !isSplit || recipeTab === 'directions'

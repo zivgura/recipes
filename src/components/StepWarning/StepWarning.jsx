@@ -1,5 +1,5 @@
-import "./StepWarning.css";
+import './StepWarning.css'
 
 export function StepWarning({ children }) {
-  return <div className="step-warning">⚠️ {children}</div>;
+  return <div className='step-warning'>⚠️ {children}</div>
 }

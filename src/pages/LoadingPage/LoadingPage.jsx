@@ -1,4 +1,4 @@
-import logo from '../../assets/loading.gif'
+import logo from '../../assets/loading.webp'
 
 import './LoadingPage.css'
 

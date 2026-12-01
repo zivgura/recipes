@@ -11,21 +11,21 @@
 
 /** @returns {DriveMode} */
 export function getDriveMode() {
-  const apiKey = import.meta.env.VITE_GOOGLE_API_KEY;
-  const fileId = import.meta.env.VITE_RECIPES_FILE_ID;
-  const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
-  const folderId = import.meta.env.VITE_RECIPES_FOLDER_ID;
+  const apiKey = import.meta.env.VITE_GOOGLE_API_KEY
+  const fileId = import.meta.env.VITE_RECIPES_FILE_ID
+  const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID
+  const folderId = import.meta.env.VITE_RECIPES_FOLDER_ID
 
-  if (clientId && (fileId || folderId)) return "oauth";
-  if (clientId) return "oauth_incomplete";
-  if (apiKey && fileId) return "api_key";
-  return "static";
+  if (clientId && (fileId || folderId)) return 'oauth'
+  if (clientId) return 'oauth_incomplete'
+  if (apiKey && fileId) return 'api_key'
+  return 'static'
 }
 
 export function getRecipesFileId() {
-  return import.meta.env.VITE_RECIPES_FILE_ID || "";
+  return import.meta.env.VITE_RECIPES_FILE_ID || ''
 }
 
 export function getRecipesFolderId() {
-  return import.meta.env.VITE_RECIPES_FOLDER_ID || "";
+  return import.meta.env.VITE_RECIPES_FOLDER_ID || ''
 }

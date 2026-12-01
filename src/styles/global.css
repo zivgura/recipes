@@ -1,4 +1,3 @@
-
 *,
 *::before,
 *::after {
@@ -19,4 +18,10 @@ input {
 
 body {
   font-family: var(--font-family-primary);
+}
+
+/* Visible keyboard focus for custom button-like elements */
+[role='button']:focus-visible {
+  outline: 2px solid var(--primary-main);
+  outline-offset: 2px;
 }
