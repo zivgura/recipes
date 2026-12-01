@@ -21,6 +21,9 @@ const EDGE_BACK_PX = 40
 const MIN_BACK_SWIPE_PX = 56
 const MIN_TAB_SWIPE_PX = 48
 
+const totalStepsOf = recipe =>
+  recipe.sections.reduce((a, s) => a + s.steps.length, 0)
+
 export function RecipePage({ recipe, onBack }) {
   // Restore progress (scale, finished steps, checked ingredients) after a refresh
   const [saved] = useState(() => readProgress(recipe.id))
@@ -29,7 +32,12 @@ export function RecipePage({ recipe, onBack }) {
   const [checkedIngs, setCheckedIngs] = useState(saved.checkedIngs)
   // const [recipeLayout, setRecipeLayout] = useState('combined')
   const [recipeTab, setRecipeTab] = useState('ingredients')
-  const [recipeDoneDismissed, setRecipeDoneDismissed] = useState(false)
+  // A recipe restored as already finished should not re-open the "done" modal.
+  const [recipeDoneDismissed, setRecipeDoneDismissed] = useState(
+    () =>
+      totalStepsOf(recipe) > 0 &&
+      Object.values(saved.done).filter(Boolean).length >= totalStepsOf(recipe)
+  )
   useEffect(() => {
     writeProgress(recipe.id, { scale, done, checkedIngs })
   }, [recipe.id, scale, done, checkedIngs])

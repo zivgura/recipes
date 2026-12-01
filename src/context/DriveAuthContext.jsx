@@ -6,6 +6,7 @@ import {
   storeAccessToken
 } from '../lib/driveAuthStorage.js'
 import { clearCachedRecipes } from '../lib/recipeCache.js'
+import { clearAllProgress } from '../lib/recipeProgress.js'
 
 export const DriveAuthContext = createContext({
   accessToken: null,
@@ -32,6 +33,7 @@ export function DriveAuthProvider({ children }) {
   const logout = useCallback(() => {
     clearStoredAccessToken()
     clearCachedRecipes()
+    clearAllProgress()
     setAccessToken(null)
   }, [])
 

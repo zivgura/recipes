@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import {
   readProgress,
   writeProgress,
+  clearAllProgress,
   PROGRESS_TTL_MS
 } from './recipeProgress.js'
 
@@ -11,7 +12,11 @@ const fakeStorage = () => {
     getItem: k => (m.has(k) ? m.get(k) : null),
     setItem: (k, v) => m.set(k, v),
     removeItem: k => m.delete(k),
-    size: () => m.size
+    size: () => m.size,
+    get length() {
+      return m.size
+    },
+    key: i => [...m.keys()][i] ?? null
   }
 }
 
@@ -66,5 +71,23 @@ describe('recipe progress', () => {
       writeProgress('r1', { scale: 2, done: {}, checkedIngs: {} }, 0, undefined)
     ).not.toThrow()
     expect(readProgress('r1', 0, undefined).scale).toBe(1)
+  })
+})
+
+describe('clearAllProgress', () => {
+  it('removes all progress entries but leaves other keys alone', () => {
+    const st = fakeStorage()
+    writeProgress('a', { scale: 2, done: {}, checkedIngs: {} }, 0, st)
+    writeProgress('b', { scale: 3, done: { s1: true }, checkedIngs: {} }, 0, st)
+    st.setItem('rcp_dark', 'true')
+    clearAllProgress(st)
+    expect(readProgress('a', 0, st).scale).toBe(1)
+    expect(readProgress('b', 0, st).done).toEqual({})
+    expect(st.getItem('rcp_dark')).toBe('true')
+    expect(st.size()).toBe(1)
+  })
+
+  it('does not throw when storage is unavailable', () => {
+    expect(() => clearAllProgress(undefined)).not.toThrow()
   })
 })
