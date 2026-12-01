@@ -104,4 +104,24 @@ describe('recipeFromDocxArrayBuffer', () => {
     const r = await parse('', 'עוגת שוקולד.docx')
     expect(r.title).toBe('עוגת שוקולד')
   })
+
+  it('turns an ingredient sub-header into its own group, not an ingredient', async () => {
+    const r = await parse(`חזה עוף
+
+מרכיבים:
+חזה עוף נקי
+למשחת התבלינים:
+1 כף שמן זית
+12/3 כוסות קמח
+
+אופן ההכנה:
+מערבבים.`)
+    expect(r.ingredientSections.map(s => s.title)).toEqual([
+      'מרכיבים',
+      'למשחת התבלינים'
+    ])
+    expect(r.ingredients).toHaveLength(3)
+    expect(r.ingredients.map(i => i.name)).not.toContain('למשחת התבלינים:')
+    expect(r.ingredients[2]).toMatchObject({ amount: 1 + 2 / 3, unit: 'כוסות' })
+  })
 })

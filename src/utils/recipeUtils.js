@@ -1,3 +1,5 @@
+import { buildIngredientIndex, findMentions } from '../lib/ingredientMatcher.js'
+
 export const fmtAmt = (amount, scale) => {
   const v = amount * scale
   if (v === 0) return ''
@@ -17,75 +19,47 @@ export const fmtAmt = (amount, scale) => {
 
 /** @typedef {{ text: string, ingredient?: object, formattedAmount?: string }} StepTextSegment */
 
+const indexCache = new WeakMap()
+
+function ingredientIndex(ingredients) {
+  let index = indexCache.get(ingredients)
+  if (!index) {
+    index = buildIngredientIndex(ingredients)
+    indexCache.set(ingredients, index)
+  }
+  return index
+}
+
+const formatScaledAmount = (ingredient, scale) => {
+  if (ingredient.amount === 0) return ingredient.unit || ''
+  const a = fmtAmt(ingredient.amount, scale)
+  return ingredient.unit ? `${a} ${ingredient.unit}` : a
+}
+
+/**
+ * Split a step into plain text and ingredient mentions. A mention carries the
+ * scaled amount to show after it; when the recipe lists the same ingredient
+ * more than once (say butter for the dough and for the filling), all amounts
+ * are shown ("100 גרם / 2 כפות").
+ * @returns {StepTextSegment[]}
+ */
 export function annotateStep(text, ingredients, scale) {
-  const noise = new Set([
-    'את',
-    'של',
-    'עם',
-    'על',
-    'עד',
-    'או',
-    'לפי',
-    'ללא',
-    'כ',
-    'הם',
-    'הן',
-    'זה',
-    'זו',
-    'יש',
-    'לא'
-  ])
-  const entries = []
-  for (const ingredient of ingredients) {
-    if (ingredient.amount === 0 && !ingredient.unit) continue
-    const tokens = ingredient.name
-      .replace(/[()]/g, '')
-      .split(/[\s,/]+/)
-      .filter(token => token.length >= 2 && !noise.has(token))
-    for (const token of tokens) entries.push({ keyword: token, ingredient })
-  }
-  entries.sort((a, b) => b.keyword.length - a.keyword.length)
-  const formatScaledAmount = ingredient => {
-    if (ingredient.amount === 0) return ingredient.unit || ''
-    const a = fmtAmt(ingredient.amount, scale)
-    return ingredient.unit ? `${a} ${ingredient.unit}` : a
-  }
-  const marked = new Array(text.length).fill(null)
-  const matches = []
-  for (const { keyword, ingredient } of entries) {
-    let pos = 0
-    while (pos < text.length) {
-      const idx = text.indexOf(keyword, pos)
-      if (idx === -1) break
-      const end = idx + keyword.length
-      let overlap = false
-      for (let i = idx; i < end; i++) {
-        if (marked[i]) {
-          overlap = true
-          break
-        }
-      }
-      if (!overlap) {
-        for (let i = idx; i < end; i++) marked[i] = ingredient
-        matches.push({ start: idx, end, ingredient })
-      }
-      pos = idx + 1
-    }
-  }
-  if (matches.length === 0) return [{ text }]
-  matches.sort((a, b) => a.start - b.start)
+  const mentions = findMentions(text, ingredientIndex(ingredients))
+  if (mentions.length === 0) return [{ text }]
   /** @type {StepTextSegment[]} */
   const segments = []
   let cursor = 0
-  for (const match of matches) {
-    if (match.start > cursor)
-      segments.push({ text: text.slice(cursor, match.start) })
+  for (const { start, end, ingredients: group } of mentions) {
+    if (start > cursor) segments.push({ text: text.slice(cursor, start) })
+    const amounts = [
+      ...new Set(group.map(ing => formatScaledAmount(ing, scale)))
+    ].filter(Boolean)
     segments.push({
-      text: text.slice(match.start, match.end),
-      ingredient: match.ingredient,
-      formattedAmount: formatScaledAmount(match.ingredient)
+      text: text.slice(start, end),
+      ingredient: group[0],
+      formattedAmount: amounts.join(' / ')
     })
-    cursor = match.end
+    cursor = end
   }
   if (cursor < text.length) segments.push({ text: text.slice(cursor) })
   return segments

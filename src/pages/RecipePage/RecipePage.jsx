@@ -399,13 +399,17 @@ export function RecipePage({ recipe, onBack }) {
                               {ing.name}
                             </span>
                           </div>
-                          {ing.amount > 0 && (
+                          {(ing.amount > 0 || ing.unit) && (
                             <span
                               className={`recipe-page__ing-amt${isChecked ? ' recipe-page__ing-amt--checked' : ''}`}
                             >
-                              <span className='recipe-page__ing-amt-amount'>
-                                {fmtAmt(ing.amount, scale)}
-                              </span>{' '}
+                              {ing.amount > 0 && (
+                                <>
+                                  <span className='recipe-page__ing-amt-amount'>
+                                    {fmtAmt(ing.amount, scale)}
+                                  </span>{' '}
+                                </>
+                              )}
                               {ing.unit}
                             </span>
                           )}

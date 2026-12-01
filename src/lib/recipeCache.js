@@ -4,7 +4,8 @@ import {
   getRecipesFolderId
 } from './driveConfig.js'
 
-const CACHE_VERSION = 1
+// v2: ingredient lines are parsed differently (fractions, no-quantity lines, sub-headers)
+const CACHE_VERSION = 2
 const PREFIX = 'rcp_recipes_cache'
 
 /** Stable key per build config so changing .env does not reuse stale JSON. */
