@@ -65,3 +65,21 @@ export function writeProgress(
       )
   } catch {}
 }
+
+/**
+ * Removes every saved progress entry (used on logout, so the next person or
+ * session starts every recipe fresh).
+ *
+ * @param {Storage} [storage]
+ */
+export function clearAllProgress(storage = defaultStorage()) {
+  try {
+    if (!storage) return
+    const keys = []
+    for (let i = 0; i < storage.length; i++) {
+      const k = storage.key(i)
+      if (k && k.startsWith(PREFIX)) keys.push(k)
+    }
+    keys.forEach(k => storage.removeItem(k))
+  } catch {}
+}
