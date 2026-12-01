@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { Modal } from '../Modal/Modal.jsx'
 import {
   fireCelebrationConfetti,
-  resetConfetti,
+  resetConfetti
 } from '../../utils/confettiCelebration.js'
 import './RecipeDone.css'
 

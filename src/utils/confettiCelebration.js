@@ -38,14 +38,14 @@ export function fireCelebrationConfetti() {
       particleCount: 20,
       angle: 62,
       spread: 80,
-      origin: { x: 0, y: 0.62 },
+      origin: { x: 0, y: 0.62 }
     })
     confetti({
       ...base,
       particleCount: 20,
       angle: 118,
       spread: 80,
-      origin: { x: 1, y: 0.62 },
+      origin: { x: 1, y: 0.62 }
     })
     if (Date.now() < end) {
       requestAnimationFrame(tick)

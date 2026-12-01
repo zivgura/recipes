@@ -31,7 +31,9 @@ export function Step({
             displayNumber
           )}
         </div>
-        <div className={`recipe-step__body${isDone ? ' recipe-step__body--done' : ''}`}>
+        <div
+          className={`recipe-step__body${isDone ? ' recipe-step__body--done' : ''}`}
+        >
           <p
             className={`recipe-step__text${isDone ? ' recipe-step__text--done' : ''}`}
           >

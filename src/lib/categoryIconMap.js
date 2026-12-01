@@ -17,7 +17,7 @@ const CATEGORY_ICON_SRC = {
   מסיבות: partyIcon,
   מקסיקני: mexicanIcon,
   אסייתי: asianIcon,
-  קוקטיילים: cocktailsIcon,
+  קוקטיילים: cocktailsIcon
 }
 
 export function iconForCategory(category) {
