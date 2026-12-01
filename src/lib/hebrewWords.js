@@ -197,6 +197,10 @@ export const STOP_WORDS = new Set([
   'הסיר',
   'תחתית',
   'תערובת',
+  // "the spices" is a catch-all like "the rest": it never gets one amount
+  'תבלין',
+  'תבלינים',
+  'תבליני',
   'נתחי',
   'נתח',
   'צנצנת',

@@ -57,7 +57,11 @@ const IngredientSchema = z.object({
   id: z.string(),
   name: z.string(),
   amount: z.number(),
-  unit: z.string()
+  unit: z.string(),
+  /** Extra names steps may use for this ingredient: `(=ביצה, ביצי)` in the .docx */
+  aliases: z.array(z.string()).optional(),
+  /** `(=-)` in the .docx: never show this ingredient's amount in steps */
+  noAnnotate: z.boolean().optional()
 })
 
 const StepSchema = z.object({

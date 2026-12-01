@@ -73,6 +73,18 @@ describe('words that must not match', () => {
     ])
   })
 
+  it('never shows an amount after the catch-all word "תבלינים"', () => {
+    const lines = ['2 כפות תערובת תבלינים: בהרט, כורכום, כמון']
+    expect(mentions('מוסיפים את התבלינים', lines)).toEqual([])
+    expect(mentions('מוסיפים תבלין', ['1 כפית תבלין'])).toEqual([])
+  })
+
+  it('still matches the individual spices', () => {
+    expect(mentions('מוסיפים את הכורכום', ['1 כפית כורכום'])).toEqual([
+      'הכורכום(1 כפית)'
+    ])
+  })
+
   it('skips ingredients that have no amount to show', () => {
     expect(mentions('מוסיפים מלח', ['מלח ים גס'])).toEqual([])
   })
@@ -122,5 +134,34 @@ describe('Hebrew spelling', () => {
   it('handles final letters when adding a plural (לימון → לימונים)', () => {
     expect(mentions('סוחטים את הלימונים', ['2 לימון'])).toEqual(['הלימונים(2)'])
     expect(mentions('סוחטים את הלימון', ['2 לימונים'])).toEqual(['הלימון(2)'])
+  })
+})
+
+describe('markup written by the recipe author', () => {
+  it('{…} in a step shows the words but never an amount, and hides the braces', () => {
+    const segments = annotateStep(
+      'מוסיפים {המים} ואז את הבצל',
+      ingredients(['6 כוסות מים', '1 בצל']),
+      1
+    )
+    expect(segments.map(s => s.text).join('')).toBe('מוסיפים המים ואז את הבצל')
+    expect(segments.filter(s => s.ingredient).map(s => s.text)).toEqual([
+      'הבצל'
+    ])
+  })
+
+  it('removes the braces even when nothing matches', () => {
+    expect(annotateStep('מערבבים {היטב}', ingredients(['1 בצל']), 1)).toEqual([
+      { text: 'מערבבים היטב' }
+    ])
+  })
+
+  it('(=alias) on an ingredient line adds names steps may use', () => {
+    const lines = ['1 כפית אגוז מוסקט (=מוסקט)']
+    expect(mentions('מגרדים קצת מוסקט', lines)).toEqual(['מוסקט(1 כפית)'])
+  })
+
+  it('(=-) on an ingredient line turns its amount off in steps', () => {
+    expect(mentions('מוסיפים מלח', ['1 כפית מלח (=-)'])).toEqual([])
   })
 })

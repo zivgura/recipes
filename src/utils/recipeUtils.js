@@ -1,4 +1,8 @@
-import { buildIngredientIndex, findMentions } from '../lib/ingredientMatcher.js'
+import {
+  buildIngredientIndex,
+  findMentions,
+  parseStepMarkup
+} from '../lib/ingredientMatcher.js'
 
 export const fmtAmt = (amount, scale) => {
   const v = amount * scale
@@ -43,8 +47,9 @@ const formatScaledAmount = (ingredient, scale) => {
  * are shown ("100 גרם / 2 כפות").
  * @returns {StepTextSegment[]}
  */
-export function annotateStep(text, ingredients, scale) {
-  const mentions = findMentions(text, ingredientIndex(ingredients))
+export function annotateStep(stepText, ingredients, scale) {
+  const { clean: text, ignored } = parseStepMarkup(stepText)
+  const mentions = findMentions(text, ingredientIndex(ingredients), ignored)
   if (mentions.length === 0) return [{ text }]
   /** @type {StepTextSegment[]} */
   const segments = []

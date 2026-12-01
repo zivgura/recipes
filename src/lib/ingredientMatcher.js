@@ -91,15 +91,38 @@ function phrasesFromName(name) {
 }
 
 /**
- * @param {{ id: string, name: string, amount: number, unit: string }[]} ingredients
+ * An alias the recipe author wrote on purpose: every word counts, none is
+ * filtered out as generic.
+ * @param {string} alias
+ * @returns {PhraseWord[] | null}
+ */
+function phraseFromAlias(alias) {
+  const words = stripQuotes(alias)
+    .split(/\s+/)
+    .filter(w => w.length >= 2)
+    .map(w => ({
+      root: w,
+      forms: wordForms(w),
+      kind: /** @type {WordKind} */ ('strong')
+    }))
+  return words.length ? words : null
+}
+
+/**
+ * @param {{ id: string, name: string, amount: number, unit: string, aliases?: string[], noAnnotate?: boolean }[]} ingredients
  * @returns {Phrase[]}
  */
 export function buildIngredientIndex(ingredients) {
   /** @type {Phrase[]} */
   const phrases = []
   for (const ingredient of ingredients) {
+    if (ingredient.noAnnotate) continue
     if (ingredient.amount === 0 && !ingredient.unit) continue
-    for (const words of phrasesFromName(ingredient.name)) {
+    const allPhrases = [
+      ...phrasesFromName(ingredient.name),
+      ...(ingredient.aliases ?? []).map(phraseFromAlias).filter(Boolean)
+    ]
+    for (const words of allPhrases) {
       const key = words
         .filter(w => w.kind !== 'mod')
         .map(w => w.root)
@@ -195,13 +218,61 @@ function candidatesAt(tokens, i, floor, phrases) {
 }
 
 /**
+ * How many different ingredients the candidates stand for. Phrases of one
+ * ingredient (its name and its aliases) count once, and so do ingredients
+ * listed twice under the same name (butter for the dough and the filling).
+ */
+function countIngredientGroups(candidates) {
+  /** @type {{ keys: Set<string>, ingredients: Set<object> }[]} */
+  const groups = []
+  for (const { phrase } of candidates) {
+    const hit = groups.find(
+      g => g.keys.has(phrase.key) || g.ingredients.has(phrase.ingredient)
+    )
+    if (hit) {
+      hit.keys.add(phrase.key)
+      hit.ingredients.add(phrase.ingredient)
+    } else {
+      groups.push({
+        keys: new Set([phrase.key]),
+        ingredients: new Set([phrase.ingredient])
+      })
+    }
+  }
+  return groups.length
+}
+
+/**
+ * Step markup written by the recipe author: `{מים}` means "show these words
+ * as they are, never put an amount after them". The braces are removed.
  * @param {string} text
+ * @returns {{ clean: string, ignored: { start: number, end: number }[] }}
+ */
+export function parseStepMarkup(text) {
+  let clean = ''
+  const ignored = []
+  let last = 0
+  for (const m of text.matchAll(/\{([^{}]*)\}/g)) {
+    clean += text.slice(last, m.index)
+    const start = clean.length
+    clean += m[1]
+    ignored.push({ start, end: clean.length })
+    last = m.index + m[0].length
+  }
+  clean += text.slice(last)
+  return { clean, ignored }
+}
+
+/**
+ * @param {string} text step text with the markup already removed
  * @param {Phrase[]} phrases
+ * @param {{ start: number, end: number }[]} [ignored]
  * @returns {Mention[]}
  */
-export function findMentions(text, phrases) {
+export function findMentions(text, phrases, ignored = []) {
   if (phrases.length === 0) return []
   const tokens = tokenize(text)
+  const isIgnored = t => ignored.some(r => t.start < r.end && t.end > r.start)
   /** @type {Mention[]} */
   const mentions = []
   const seen = new Set()
@@ -216,7 +287,7 @@ export function findMentions(text, phrases) {
     const top = Math.max(...found.map(f => f.run))
     const best = found.filter(f => f.run === top)
     // Different ingredients tie → unclear which one is meant, so say nothing.
-    if (new Set(best.map(b => b.phrase.key)).size > 1) {
+    if (countIngredientGroups(best) > 1) {
       i++
       continue
     }
@@ -224,9 +295,17 @@ export function findMentions(text, phrases) {
     const first = i - left
     const last = i + right
     const ingredients = [...new Set(best.map(b => b.phrase.ingredient))]
-    const id = best[0].phrase.key
-    if (!seen.has(id) && !skipAmountBefore(tokens, first)) {
-      seen.add(id)
+    const ids = [
+      ...best.map(b => `key:${b.phrase.key}`),
+      ...ingredients.map(ing => `ing:${ing.id}`)
+    ]
+    const wasIgnored = tokens.slice(first, last + 1).some(isIgnored)
+    if (
+      !wasIgnored &&
+      !ids.some(id => seen.has(id)) &&
+      !skipAmountBefore(tokens, first)
+    ) {
+      for (const id of ids) seen.add(id)
       mentions.push({
         start: tokens[first].start,
         end: tokens[last].end,

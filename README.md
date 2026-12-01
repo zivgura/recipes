@@ -45,6 +45,20 @@ each person's Google account as Viewer.
 
 See `src/data/recipeTemplate.txt` and `public/recipes.example.json`.
 
+### Controlling the amounts shown in steps
+
+In the Steps tab, an ingredient's amount is shown after its name. It is matched
+automatically; when it guesses wrong, say so inside the recipe document itself:
+
+| Where      | Write                        | Effect                                                      |
+| ---------- | ---------------------------- | ----------------------------------------------------------- |
+| A step     | `{המים}`                     | The word is shown as usual but never gets an amount.        |
+| Ingredient | `1 כפית אגוז מוסקט (=מוסקט)` | Steps may also call it "מוסקט" (separate several with `,`). |
+| Ingredient | `קורט מלח (=-)`              | This ingredient never gets an amount in steps.              |
+
+The braces and the `(=…)` part are not shown in the app. The words "תבלינים" and
+"תבלין" never get an amount (they stand for "all the spices").
+
 ## Deployment
 
 Pushes to `main` deploy to GitHub Pages (`.github/workflows/deploy-pages.yml`).
