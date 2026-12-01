@@ -13,7 +13,8 @@ import {
 import {
   loadRecipesFromDriveApiKey,
   loadRecipesFromDriveOAuthFile,
-  loadRecipesFromDriveOAuthFolder
+  loadRecipesFromDriveOAuthFolder,
+  preloadDocxParser
 } from '../lib/driveClient.js'
 import { DriveAccessError } from '../lib/driveErrors.js'
 import { DriveAuthContext } from '../context/DriveAuthContext.jsx'
@@ -90,19 +91,38 @@ export function useRecipes() {
 
   /**
    * Runs one Drive load and moves the state to ready / no_access / error.
-   * @param {() => Promise<{ recipes: unknown[], tagEmoji?: Record<string, string> }>} fetchRecipes
+   * Loaders may call `onProgress(recipes)` as recipes arrive; the list is then
+   * shown right away (with `loadingMore` set) instead of after the last file.
+   * @param {(onProgress: (recipes: unknown[]) => void) => Promise<{ recipes: unknown[], tagEmoji?: Record<string, string> }>} fetchRecipes
    */
   const runLoad = useCallback(async fetchRecipes => {
+    let showedPartial = false
+    const onProgress = recipes => {
+      showedPartial = true
+      setState(s => ({
+        ...s,
+        status: 'ready',
+        recipes,
+        recipesSource: 'network',
+        loadingMore: true,
+        partialError: null,
+        error: null
+      }))
+    }
     try {
       // Starting from a promise chain means even a synchronous throw from the
       // loader is handled asynchronously (never setState inside the caller's effect).
-      const { recipes, tagEmoji } = await Promise.resolve().then(fetchRecipes)
+      const { recipes, tagEmoji } = await Promise.resolve().then(() =>
+        fetchRecipes(onProgress)
+      )
       const merged = mergeTagEmoji(tagEmoji)
       setState({
         status: 'ready',
         recipes,
         tagEmoji: merged,
         recipesSource: 'network',
+        loadingMore: false,
+        partialError: null,
         error: null
       })
       writeCachedRecipes(recipes, merged)
@@ -113,7 +133,13 @@ export function useRecipes() {
         clearStoredAccessToken()
         setState(s =>
           s.recipes.length
-            ? { ...s, status: 'ready', recipesSource: 'cache', error: null }
+            ? {
+                ...s,
+                status: 'ready',
+                recipesSource: 'cache',
+                loadingMore: false,
+                error: null
+              }
             : { ...s, status: 'needs_auth', error: null }
         )
         return
@@ -136,7 +162,13 @@ export function useRecipes() {
           : e instanceof Error
             ? e.message
             : String(e)
-      setState(s => ({ ...s, status: 'error', error: msg }))
+      // Some recipes were already on screen: keep them and offer a retry
+      // instead of replacing the whole app with an error page.
+      if (showedPartial) {
+        setState(s => ({ ...s, loadingMore: false, partialError: msg }))
+      } else {
+        setState(s => ({ ...s, status: 'error', error: msg }))
+      }
     }
   }, [])
 
@@ -155,14 +187,23 @@ export function useRecipes() {
 
   const loadOAuth = useCallback(
     token =>
-      runLoad(() => {
+      runLoad(onProgress => {
         const folderId = getRecipesFolderId()
         return folderId
-          ? loadRecipesFromDriveOAuthFolder(folderId, token)
+          ? loadRecipesFromDriveOAuthFolder(folderId, token, { onProgress })
           : loadRecipesFromDriveOAuthFile(getRecipesFileId(), token)
       }),
     [runLoad]
   )
+
+  // Fetch the .docx parser chunk now (e.g. while the user is on the login
+  // page) so the first recipe isn't delayed by it. Skipped when the app opened
+  // with cached recipes and may never need to parse anything.
+  useEffect(() => {
+    if (!startedFromCache.current && (mode === 'oauth' || mode === 'api_key')) {
+      preloadDocxParser()
+    }
+  }, [mode])
 
   useEffect(() => {
     if (mode === 'static' || mode === 'oauth_incomplete') return
@@ -200,7 +241,12 @@ export function useRecipes() {
   const retry = useCallback(() => {
     if (mode === 'oauth_incomplete') return
     const startLoading = () =>
-      setState(s => ({ ...s, status: 'loading', error: null }))
+      setState(s => ({
+        ...s,
+        status: 'loading',
+        partialError: null,
+        error: null
+      }))
     if (mode === 'api_key') {
       startLoading()
       loadApiKey()

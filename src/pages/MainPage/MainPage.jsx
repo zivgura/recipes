@@ -14,6 +14,9 @@ export function MainPage({
   allTags,
   tagEmoji,
   onRefreshFromDrive,
+  loadingMore,
+  partialError,
+  onRetry,
   logout
 }) {
   const [search, setSearch] = useState('')
@@ -105,6 +108,19 @@ export function MainPage({
         </div>
       </div>
       <div className='main-page__list-pad'>
+        {loadingMore && (
+          <div className='main-page__loading-more' role='status'>
+            טוען עוד מתכונים…
+          </div>
+        )}
+        {partialError && (
+          <div className='main-page__partial-error' role='alert'>
+            <span>חלק מהמתכונים לא נטענו.</span>
+            <button type='button' className='main-page__sync' onClick={onRetry}>
+              נסה שוב
+            </button>
+          </div>
+        )}
         {onRefreshFromDrive && (
           <button
             type='button'

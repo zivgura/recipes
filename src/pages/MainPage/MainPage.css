@@ -305,3 +305,20 @@
 .main-page__group-label-count {
   color: var(--text-secondary);
 }
+
+.main-page__loading-more {
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-secondary);
+  padding: 4px 0 8px;
+}
+
+.main-page__partial-error {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-secondary);
+  padding: 4px 0 8px;
+}

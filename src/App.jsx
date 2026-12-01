@@ -23,6 +23,8 @@ export default function App() {
     recipes,
     tagEmoji,
     recipesSource,
+    loadingMore,
+    partialError,
     error,
     allCats,
     allTags,
@@ -86,6 +88,9 @@ export default function App() {
           allTags={allTags}
           tagEmoji={tagEmoji}
           onRefreshFromDrive={recipesSource === 'cache' ? retry : undefined}
+          loadingMore={loadingMore}
+          partialError={partialError}
+          onRetry={retry}
           logout={logout}
         />
       ) : (
