@@ -38,7 +38,7 @@ jobs:
           VITE_RECIPES_FOLDER_ID: ${{ secrets.VITE_RECIPES_FOLDER_ID }}
           VITE_GOOGLE_API_KEY: ${{ secrets.VITE_GOOGLE_API_KEY }}
 
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
 
