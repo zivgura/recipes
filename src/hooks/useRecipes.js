@@ -17,7 +17,10 @@ import {
 } from '../lib/driveClient.js'
 import { DriveAccessError } from '../lib/driveErrors.js'
 import { DriveAuthContext } from '../context/DriveAuthContext.jsx'
-import { getStoredAccessToken } from '../lib/driveAuthStorage.js'
+import {
+  getStoredAccessToken,
+  clearStoredAccessToken
+} from '../lib/driveAuthStorage.js'
 import { readCachedRecipes, writeCachedRecipes } from '../lib/recipeCache.js'
 
 /** Loads recipes only from Google Drive (OAuth or API key). No embedded sample data. */
@@ -47,9 +50,9 @@ export function useRecipes() {
       }
     }
 
-    const canReadCache =
-      mode === 'api_key' || (mode === 'oauth' && getStoredAccessToken())
-    const cached = canReadCache ? readCachedRecipes() : null
+    // Cache-first: recipes open instantly (and offline) even when the Google
+    // session token has expired. Logging out clears the cache.
+    const cached = readCachedRecipes()
     if (cached && Array.isArray(cached.recipes)) {
       return {
         status: 'ready',
@@ -151,6 +154,17 @@ export function useRecipes() {
       })
       writeCachedRecipes(recipes, merged)
     } catch (e) {
+      if (e instanceof DriveAccessError && e.code === 'UNAUTHENTICATED') {
+        // Token expired. Keep showing cached recipes (so cooking isn't
+        // interrupted); the sync button will ask the user to sign in again.
+        clearStoredAccessToken()
+        setState(s =>
+          s.recipes.length
+            ? { ...s, status: 'ready', recipesSource: 'cache', error: null }
+            : { ...s, status: 'needs_auth', error: null }
+        )
+        return
+      }
       if (
         e instanceof DriveAccessError &&
         (e.code === 'INSUFFICIENT_PERMISSION' || e.code === 'NOT_FOUND')
@@ -199,15 +213,19 @@ export function useRecipes() {
     }
   }, [mode, accessToken, loadApiKey, loadOAuth])
 
+  const hasRecipes = state.recipes.length > 0
   const retry = useCallback(() => {
     if (mode === 'oauth_incomplete') return
     if (mode === 'api_key') loadApiKey()
     else if (mode === 'oauth') {
-      const token = accessToken || getStoredAccessToken()
+      // getStoredAccessToken() is expiry-aware, unlike the context value.
+      const token = getStoredAccessToken()
       if (token) loadOAuth(token)
+      else if (hasRecipes)
+        requestLogin() // keep showing cached recipes
       else setState(s => ({ ...s, status: 'needs_auth' }))
     }
-  }, [mode, loadApiKey, loadOAuth, accessToken])
+  }, [mode, loadApiKey, loadOAuth, hasRecipes, requestLogin])
 
   const allCats = deriveCategories(state.recipes)
   const allTags = deriveTags(state.recipes)

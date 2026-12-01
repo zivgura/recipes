@@ -13,6 +13,15 @@ function driveLog(...args) {
 }
 
 function throwDriveHttpError(res, text, context) {
+  if (res.status === 401) {
+    throw new DriveAccessError(
+      `${context}: ההתחברות פגה, יש להתחבר מחדש (401).`,
+      {
+        status: 401,
+        code: 'UNAUTHENTICATED'
+      }
+    )
+  }
   if (res.status === 403) {
     throw new DriveAccessError(
       `${context}: אין הרשאת צפייה ב-Google Drive (403).`,
