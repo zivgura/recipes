@@ -82,68 +82,21 @@ export function useRecipes() {
     }
   })
 
-  /** When hydrating from localStorage, skip the first N effect runs (N=2 in dev for Strict Mode). */
-  const cacheSkipRemaining = useRef(-1)
-  if (cacheSkipRemaining.current < 0) {
-    cacheSkipRemaining.current =
-      state.recipesSource === 'cache' ? (import.meta.env.DEV ? 2 : 1) : 0
-  }
+  // When the app opened with cached recipes it shows them right away and does
+  // not hit Drive until the user asks (sync button) or signs in/out. Refs are
+  // only read inside effects/handlers, never during render.
+  const startedFromCache = useRef(state.recipesSource === 'cache')
+  const lastToken = useRef(accessToken)
 
-  const loadApiKey = useCallback(async () => {
-    const fileId = getRecipesFileId()
-    const apiKey = import.meta.env.VITE_GOOGLE_API_KEY
-    if (!fileId || !apiKey) {
-      setState(s => ({
-        ...s,
-        status: 'error',
-        error: 'Missing VITE_RECIPES_FILE_ID or VITE_GOOGLE_API_KEY'
-      }))
-      return
-    }
-    setState(s => ({ ...s, status: 'loading', error: null }))
+  /**
+   * Runs one Drive load and moves the state to ready / no_access / error.
+   * @param {() => Promise<{ recipes: unknown[], tagEmoji?: Record<string, string> }>} fetchRecipes
+   */
+  const runLoad = useCallback(async fetchRecipes => {
     try {
-      const { recipes, tagEmoji } = await loadRecipesFromDriveApiKey(
-        fileId,
-        apiKey
-      )
-      const merged = mergeTagEmoji(tagEmoji)
-      setState({
-        status: 'ready',
-        recipes,
-        tagEmoji: merged,
-        recipesSource: 'network',
-        error: null
-      })
-      writeCachedRecipes(recipes, merged)
-    } catch (e) {
-      const msg =
-        e instanceof ZodError
-          ? `נתוני מתכון לא תקינים: ${e.issues[0]?.path?.join('.') || '?'} — ${e.issues[0]?.message}`
-          : e instanceof Error
-            ? e.message
-            : String(e)
-      setState(s => ({
-        ...s,
-        status: 'error',
-        error: msg
-      }))
-    }
-  }, [])
-
-  const loadOAuth = useCallback(async token => {
-    const fileId = getRecipesFileId()
-    const folderId = getRecipesFolderId()
-    setState(s => ({ ...s, status: 'loading', error: null }))
-    try {
-      let result
-      if (folderId) {
-        result = await loadRecipesFromDriveOAuthFolder(folderId, token)
-      } else if (fileId) {
-        result = await loadRecipesFromDriveOAuthFile(fileId, token)
-      } else {
-        throw new Error('Set VITE_RECIPES_FILE_ID or VITE_RECIPES_FOLDER_ID')
-      }
-      const { recipes, tagEmoji } = result
+      // Starting from a promise chain means even a synchronous throw from the
+      // loader is handled asynchronously (never setState inside the caller's effect).
+      const { recipes, tagEmoji } = await Promise.resolve().then(fetchRecipes)
       const merged = mergeTagEmoji(tagEmoji)
       setState({
         status: 'ready',
@@ -183,45 +136,81 @@ export function useRecipes() {
           : e instanceof Error
             ? e.message
             : String(e)
-      setState(s => ({
-        ...s,
-        status: 'error',
-        error: msg
-      }))
+      setState(s => ({ ...s, status: 'error', error: msg }))
     }
   }, [])
+
+  // api_key mode guarantees a file id and key; oauth mode a file or folder id
+  // (see getDriveMode).
+  const loadApiKey = useCallback(
+    () =>
+      runLoad(() =>
+        loadRecipesFromDriveApiKey(
+          getRecipesFileId(),
+          import.meta.env.VITE_GOOGLE_API_KEY
+        )
+      ),
+    [runLoad]
+  )
+
+  const loadOAuth = useCallback(
+    token =>
+      runLoad(() => {
+        const folderId = getRecipesFolderId()
+        return folderId
+          ? loadRecipesFromDriveOAuthFolder(folderId, token)
+          : loadRecipesFromDriveOAuthFile(getRecipesFileId(), token)
+      }),
+    [runLoad]
+  )
 
   useEffect(() => {
     if (mode === 'static' || mode === 'oauth_incomplete') return
 
-    if (cacheSkipRemaining.current > 0) {
-      cacheSkipRemaining.current -= 1
-      return
-    }
+    const tokenChanged = lastToken.current !== accessToken
+    lastToken.current = accessToken
+    if (startedFromCache.current && !tokenChanged) return
 
     if (mode === 'api_key') {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch on mount; state is only set after the awaited request settles
       loadApiKey()
       return
     }
     if (mode === 'oauth') {
       const token = accessToken || getStoredAccessToken()
-      if (!token) {
-        setState(s => ({ ...s, status: 'needs_auth', error: null }))
-        return
-      }
-      loadOAuth(token)
+      // No token: the initial state (or handleLogout) already shows the login page.
+      if (token) loadOAuth(token)
     }
   }, [mode, accessToken, loadApiKey, loadOAuth])
+
+  const handleLogout = useCallback(() => {
+    logout()
+    if (mode === 'oauth') {
+      setState({
+        status: 'needs_auth',
+        recipes: [],
+        tagEmoji: mergeTagEmoji(),
+        recipesSource: null,
+        error: null
+      })
+    }
+  }, [mode, logout])
 
   const hasRecipes = state.recipes.length > 0
   const retry = useCallback(() => {
     if (mode === 'oauth_incomplete') return
-    if (mode === 'api_key') loadApiKey()
-    else if (mode === 'oauth') {
+    const startLoading = () =>
+      setState(s => ({ ...s, status: 'loading', error: null }))
+    if (mode === 'api_key') {
+      startLoading()
+      loadApiKey()
+    } else if (mode === 'oauth') {
       // getStoredAccessToken() is expiry-aware, unlike the context value.
       const token = getStoredAccessToken()
-      if (token) loadOAuth(token)
-      else if (hasRecipes)
+      if (token) {
+        startLoading()
+        loadOAuth(token)
+      } else if (hasRecipes)
         requestLogin() // keep showing cached recipes
       else setState(s => ({ ...s, status: 'needs_auth' }))
     }
@@ -230,13 +219,23 @@ export function useRecipes() {
   const allCats = deriveCategories(state.recipes)
   const allTags = deriveTags(state.recipes)
 
+  // Right after sign-in the effect starts loading; show the spinner meanwhile.
+  const status =
+    state.status === 'needs_auth' &&
+    mode === 'oauth' &&
+    accessToken &&
+    getStoredAccessToken()
+      ? 'loading'
+      : state.status
+
   return {
     ...state,
+    status,
     mode,
     allCats,
     allTags,
     requestLogin,
     retry,
-    logout
+    logout: handleLogout
   }
 }
