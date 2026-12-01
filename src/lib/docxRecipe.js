@@ -1,4 +1,3 @@
-import mammoth from 'mammoth'
 import { RecipeSchema } from '../schemas/recipeSchema.js'
 
 /**
@@ -17,6 +16,9 @@ import { RecipeSchema } from '../schemas/recipeSchema.js'
  *   on a line is stripped from the text.
  */
 export async function recipeFromDocxArrayBuffer(fileId, fileName, arrayBuffer) {
+  // Loaded on demand: mammoth is the bulk of the bundle and is only needed
+  // once recipes are fetched from Drive.
+  const { default: mammoth } = await import('mammoth')
   const { value } = await mammoth.extractRawText({ arrayBuffer })
   const text = (value || '').trim()
   const fallbackTitle = displayTitleFromFileName(fileName)
