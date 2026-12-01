@@ -2,6 +2,7 @@ import { StepTimer } from '../StepTimer/StepTimer.jsx'
 import { StepAnnotation } from '../StepAnnotation/StepAnnotation.jsx'
 import { StepWarning } from '../StepWarning/StepWarning.jsx'
 
+import { onActivateKey } from '../../utils/a11yUtils.js'
 import checkIcon from '../../assets/check-icon.svg'
 import './Step.css'
 export function Step({
@@ -14,7 +15,11 @@ export function Step({
 }) {
   return (
     <div
+      role='button'
+      tabIndex={0}
+      aria-pressed={isDone}
       onClick={() => onToggleStep(step.id)}
+      onKeyDown={onActivateKey(() => onToggleStep(step.id))}
       className={`recipe-step${isDone ? ' recipe-step--done' : ''}`}
     >
       <div className='recipe-step__row'>
@@ -22,11 +27,7 @@ export function Step({
           className={`recipe-step__badge${isDone ? ' recipe-step__badge--done' : ''}`}
         >
           {isDone ? (
-            <img
-              src={checkIcon}
-              alt='checkmark'
-              className='recipe-step__badge-icon'
-            />
+            <img src={checkIcon} alt='' className='recipe-step__badge-icon' />
           ) : (
             displayNumber
           )}
