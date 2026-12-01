@@ -340,3 +340,38 @@
   color: var(--text-secondary);
   padding: 4px 0 8px;
 }
+
+/* Reload button, only rendered when running as an installed PWA */
+.main-page__header-refresh {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+}
+
+.main-page__header-refresh-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--primary-dark);
+  cursor: pointer;
+}
+
+.main-page__header-refresh-btn:active {
+  background: rgba(0, 0, 0, 0.06);
+}
+
+.main-page__header-refresh-btn--spinning svg {
+  animation: main-page-spin 0.8s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .main-page__header-refresh-btn--spinning svg {
+    animation-duration: 2.4s;
+  }
+}
