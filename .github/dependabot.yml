@@ -5,6 +5,13 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    ignore:
+      # eslint-plugin-react does not support ESLint 10 yet (peer range ends at ^9.7).
+      # Remove once it does, then upgrade eslint and @eslint/js together.
+      - dependency-name: eslint
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@eslint/js'
+        update-types: ['version-update:semver-major']
     groups:
       minor-and-patch:
         update-types: ['minor', 'patch']
