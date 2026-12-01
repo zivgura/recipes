@@ -36,6 +36,14 @@ export function MainPage({
   })
 
   const isFiltering = search || activeTag || activeCat !== 'הכל'
+  // Tiny spinner shown next to the count while recipes are still streaming in.
+  const spinner = loadingMore ? (
+    <span
+      className='main-page__spinner'
+      role='status'
+      aria-label='טוען עוד מתכונים'
+    />
+  ) : null
 
   return (
     <div className='main-page' dir='rtl'>
@@ -108,11 +116,6 @@ export function MainPage({
         </div>
       </div>
       <div className='main-page__list-pad'>
-        {loadingMore && (
-          <div className='main-page__loading-more' role='status'>
-            טוען עוד מתכונים…
-          </div>
-        )}
         {partialError && (
           <div className='main-page__partial-error' role='alert'>
             <span>חלק מהמתכונים לא נטענו.</span>
@@ -133,12 +136,16 @@ export function MainPage({
         {filtered.length === 0 ? (
           <div className='main-page__empty'>
             <div className='main-page__empty-emoji'>🍽️</div>
-            <p className='main-page__empty-text'>לא נמצאו מתכונים</p>
+            <p className='main-page__empty-text'>
+              {loadingMore ? 'טוען מתכונים…' : 'לא נמצאו מתכונים'}
+              {spinner}
+            </p>
           </div>
         ) : isFiltering ? (
           <div>
             <div className='main-page__results-label'>
               {filtered.length} תוצאות
+              {spinner}
             </div>
             <div className='main-page__card-list'>
               {filtered.map(r => (
@@ -152,6 +159,7 @@ export function MainPage({
               <span>המתכונים של זיו</span>
               <span className='main-page__group-label-count'>
                 {filtered.length} מתכונים
+                {spinner}
               </span>
             </div>
             <div className='main-page__card-list'>
