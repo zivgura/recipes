@@ -2,13 +2,17 @@ import { useState } from 'react'
 import { ChevronLeft } from 'lucide-react'
 import { recipeCategoryList } from '../../lib/recipeCatalog.js'
 import { CategoryIconThumb } from '../CategoryIconThumb/CategoryIconThumb.jsx'
+import { onActivateKey } from '../../utils/a11yUtils.js'
 import './RecipeRow.css'
 
 export function RecipeRow({ recipe, onClick }) {
   const [pressed, setPressed] = useState(false)
   return (
     <div
+      role='button'
+      tabIndex={0}
       onClick={onClick}
+      onKeyDown={onActivateKey(onClick)}
       onPointerDown={() => setPressed(true)}
       onPointerUp={() => setPressed(false)}
       onPointerLeave={() => setPressed(false)}
