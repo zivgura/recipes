@@ -7,9 +7,7 @@
     "emoji": "🍳",
     "cookTime": "15 דק׳",
     "servings": 2,
-    "ingredients": [
-      { "id": "i1", "name": "מים", "amount": 1, "unit": "כוס" }
-    ],
+    "ingredients": [{ "id": "i1", "name": "מים", "amount": 1, "unit": "כוס" }],
     "sections": [
       {
         "title": "",

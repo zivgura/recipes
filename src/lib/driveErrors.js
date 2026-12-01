@@ -5,9 +5,9 @@ export class DriveAccessError extends Error {
    * @param {{ status: number, code: 'INSUFFICIENT_PERMISSION' | 'NOT_FOUND' }} meta
    */
   constructor(message, meta) {
-    super(message);
-    this.name = "DriveAccessError";
-    this.status = meta.status;
-    this.code = meta.code;
+    super(message)
+    this.name = 'DriveAccessError'
+    this.status = meta.status
+    this.code = meta.code
   }
 }
