@@ -7,7 +7,7 @@ import {
 } from './hebrewWords.js'
 
 /**
- * @typedef {{ id: string, name: string, amount: number, unit: string }} ParsedIngredient
+ * @typedef {{ id: string, name: string, amount: number, unit: string, aliases?: string[], noAnnotate?: boolean }} ParsedIngredient
  *
  * Conventions (same as before, now applied consistently):
  * - `amount: 0` means "no quantity written" (nothing is invented).
@@ -126,21 +126,48 @@ export function isIngredientSubHeader(line) {
   return /:\s*$/.test(t) && !/^[\d½⅓⅔¼¾⅛]/.test(t) && t.length <= 60
 }
 
+const MATCH_TAG = /\(\s*=\s*([^)]*)\)/
+
+/**
+ * Optional instructions for the step matcher, written by the recipe author
+ * inside the ingredient line:
+ *   "2 ביצים (=ביצה, ביצי)"  → steps may also call it ביצה / ביצי
+ *   "קורט מלח (=-)"          → never show this ingredient's amount in steps
+ * @param {string} raw
+ * @returns {{ text: string, aliases?: string[], noAnnotate?: boolean }}
+ */
+export function extractMatchTag(raw) {
+  const m = raw.match(MATCH_TAG)
+  if (!m) return { text: raw }
+  const text = raw.replace(MATCH_TAG, ' ').replace(/\s+/g, ' ').trim()
+  const body = m[1].trim()
+  if (body === '-') return { text, noAnnotate: true }
+  const aliases = body
+    .split(/[,،]/)
+    .map(a => a.trim())
+    .filter(Boolean)
+  return aliases.length ? { text, aliases } : { text }
+}
+
 /**
  * @param {string} line
  * @param {number} index
  * @returns {ParsedIngredient | null}
  */
 export function parseIngredientLine(line, index) {
-  const raw = line.trim()
+  const { text: raw, aliases, noAnnotate } = extractMatchTag(line.trim())
   if (!raw) return null
   const id = `i${index}`
+  const tags = {
+    ...(aliases ? { aliases } : {}),
+    ...(noAnnotate ? { noAnnotate } : {})
+  }
 
   const { amount, unit, rest, range } = readQuantity(raw)
-  if (!rest) return { id, name: raw, amount, unit: '' }
+  if (!rest) return { id, name: raw, amount, unit: '', ...tags }
 
   const name = range ? `${rest} (${range})` : rest
-  return { id, name, amount, unit }
+  return { id, name, amount, unit, ...tags }
 }
 
 /**
@@ -150,6 +177,7 @@ export function parseIngredientLine(line, index) {
  */
 function splitCompoundName(ing) {
   if (ing.amount !== 0 || ing.unit) return [ing.name]
+  if (ing.aliases || ing.noAnnotate) return [ing.name]
   if (/[:()]/.test(ing.name)) return [ing.name]
 
   const parts = ing.name

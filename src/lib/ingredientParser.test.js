@@ -129,3 +129,31 @@ describe('isIngredientSubHeader', () => {
     expect(isIngredientSubHeader('תערובת תבלינים: בהרט, כמון')).toBe(false)
   })
 })
+
+describe('matcher tags on an ingredient line', () => {
+  it('keeps the display name clean and stores the aliases', () => {
+    const ing = parseIngredientLine('2 ביצים (=ביצה, ביצי)', 0)
+    expect(ing).toMatchObject({
+      name: 'ביצים',
+      amount: 2,
+      aliases: ['ביצה', 'ביצי']
+    })
+  })
+
+  it('(=-) means never annotate', () => {
+    expect(parseIngredientLine('קורט מלח (=-)', 0)).toMatchObject({
+      name: 'מלח',
+      unit: 'קורט',
+      noAnnotate: true
+    })
+  })
+
+  it('does not split a tagged line', () => {
+    const out = parseIngredientLines(['מלח ופלפל (=-)'])
+    expect(out).toHaveLength(1)
+  })
+
+  it('leaves ordinary parentheses alone', () => {
+    expect(parseIngredientLine('1 בצל (גדול)', 0).name).toBe('בצל (גדול)')
+  })
+})
