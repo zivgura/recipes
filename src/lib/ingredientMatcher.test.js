@@ -73,6 +73,18 @@ describe('words that must not match', () => {
     ])
   })
 
+  it('never shows an amount after the catch-all word "תבלינים"', () => {
+    const lines = ['2 כפות תערובת תבלינים: בהרט, כורכום, כמון']
+    expect(mentions('מוסיפים את התבלינים', lines)).toEqual([])
+    expect(mentions('מוסיפים תבלין', ['1 כפית תבלין'])).toEqual([])
+  })
+
+  it('still matches the individual spices', () => {
+    expect(mentions('מוסיפים את הכורכום', ['1 כפית כורכום'])).toEqual([
+      'הכורכום(1 כפית)'
+    ])
+  })
+
   it('skips ingredients that have no amount to show', () => {
     expect(mentions('מוסיפים מלח', ['מלח ים גס'])).toEqual([])
   })
