@@ -8,6 +8,13 @@ updates:
     groups:
       minor-and-patch:
         update-types: ['minor', 'patch']
+      # These pairs must be upgraded together or `npm ci` fails on peer deps.
+      react:
+        patterns: ['react', 'react-dom']
+        update-types: ['major']
+      vite:
+        patterns: ['vite', '@vitejs/plugin-react']
+        update-types: ['major']
   - package-ecosystem: github-actions
     directory: /
     schedule:
