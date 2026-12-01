@@ -37,6 +37,7 @@ each person's Google account as Viewer.
 ## Scripts
 
 - `npm run dev` / `build` / `preview`
+- `npm test` / `npm run test:watch` (Vitest)
 - `npm run lint` / `lint:fix`
 - `npm run format` / `format:check`
 
@@ -48,4 +49,4 @@ See `src/data/recipeTemplate.txt` and `public/recipes.example.json`.
 
 Pushes to `main` deploy to GitHub Pages (`.github/workflows/deploy-pages.yml`).
 Build-time variables come from repository secrets/variables. Pull requests run
-lint, format check, a production-dependency audit and a build (`ci.yml`).
+lint, format check, tests, a production-dependency audit and a build (`ci.yml`).
