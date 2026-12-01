@@ -1,4 +1,8 @@
 import { RecipeSchema } from '../schemas/recipeSchema.js'
+import {
+  isIngredientSubHeader,
+  parseIngredientLines
+} from './ingredientParser.js'
 
 /**
  * Turn a .docx file from Drive into the app’s recipe shape (one document = one recipe).
@@ -366,7 +370,7 @@ function parseIngredientsRegion(firstHeaderLine, rawLines) {
   let currentLines = []
 
   for (const line of lines) {
-    if (isIngredientsHeader(line)) {
+    if (isIngredientsHeader(line) || isIngredientSubHeader(line)) {
       if (currentLines.length > 0 || segments.length > 0) {
         segments.push({ title: currentTitle, lines: currentLines })
         currentLines = []
@@ -390,96 +394,4 @@ function parseIngredientsRegion(firstHeaderLine, rawLines) {
     return { ingredients, ingredientSections }
   }
   return { ingredients }
-}
-
-/**
- * @param {string[]} lines
- * @param {number} [startIndex]
- */
-function parseIngredientLines(lines, startIndex = 0) {
-  /** @type {{ id: string, name: string, amount: number, unit: string }[]} */
-  const out = []
-  let idx = startIndex
-  for (const line of lines) {
-    if (!line) continue
-    const ing = parseIngredientLine(line, idx)
-    if (ing) {
-      out.push(ing)
-      idx += 1
-    }
-  }
-  return out
-}
-
-/** Common Hebrew measure words after a leading number */
-const MEASURE_WORDS = new Set([
-  'כוס',
-  'כוסות',
-  'כפות',
-  'כף',
-  'כפית',
-  'כפיות',
-  'גרם',
-  'ק״ג',
-  'ק"ג',
-  'מ"ל',
-  'ליטר',
-  'מיליליטר',
-  'מל'
-])
-
-/**
- * @param {string} line
- * @param {number} index
- */
-function parseIngredientLine(line, index) {
-  const raw = line.trim()
-  if (!raw) return null
-
-  const id = `i${index}`
-
-  const tryAmount = (amount, rest) => {
-    const trimmed = rest.trim()
-    const parts = trimmed.split(/\s+/).filter(Boolean)
-    if (parts.length === 0) {
-      return { id, name: raw, amount, unit: '' }
-    }
-    const [w0, ...restWords] = parts
-    if (MEASURE_WORDS.has(w0)) {
-      if (restWords.length) {
-        return { id, name: restWords.join(' '), amount, unit: w0 }
-      }
-      return { id, name: raw, amount, unit: '' }
-    }
-    return { id, name: trimmed, amount, unit: '' }
-  }
-
-  const frac = raw.match(/^(\d+\/\d+)\s+(.+)$/)
-  if (frac) {
-    const amount = parseFractionToken(frac[1])
-    return tryAmount(amount, frac[2])
-  }
-
-  const dec = raw.match(/^(\d+\.\d+)\s+(.+)$/)
-  if (dec) {
-    const amount = parseFloat(dec[1])
-    return tryAmount(amount, dec[2])
-  }
-
-  const whole = raw.match(/^(\d+)\s+(.+)$/)
-  if (whole) {
-    const amount = parseInt(whole[1], 10)
-    return tryAmount(amount, whole[2])
-  }
-
-  return { id, name: raw, amount: 1, unit: '' }
-}
-
-/** @param {string} s e.g. "1/4" */
-function parseFractionToken(s) {
-  const m = s.match(/^(\d+)\s*\/\s*(\d+)$/)
-  if (!m) return 0
-  const a = parseInt(m[1], 10)
-  const b = parseInt(m[2], 10)
-  return b === 0 ? 0 : a / b
 }
