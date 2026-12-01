@@ -37,11 +37,31 @@ export default defineConfig(({ mode }) => {
         },
         workbox: {
           // Precache the app shell only; Google Drive / OAuth requests are never cached.
-          globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
+          globPatterns: ['**/*.{js,css,html,svg,png,webp,ico,woff2}'],
           globIgnores: ['**/googlee*.html', '**/privacy.html'],
           navigateFallback: `${base}index.html`,
           navigateFallbackDenylist: [/googlee.*\.html$/, /privacy\.html$/],
-          cleanupOutdatedCaches: true
+          cleanupOutdatedCaches: true,
+          // Fonts come from Google Fonts; cache them so the app looks right offline.
+          runtimeCaching: [
+            {
+              urlPattern: /^https:\/\/fonts\.googleapis\.com\//,
+              handler: 'StaleWhileRevalidate',
+              options: { cacheName: 'google-fonts-styles' }
+            },
+            {
+              urlPattern: /^https:\/\/fonts\.gstatic\.com\//,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'google-fonts-files',
+                expiration: {
+                  maxEntries: 20,
+                  maxAgeSeconds: 60 * 60 * 24 * 365
+                },
+                cacheableResponse: { statuses: [0, 200] }
+              }
+            }
+          ]
         }
       })
     ],
