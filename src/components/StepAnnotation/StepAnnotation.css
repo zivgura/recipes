@@ -1,8 +1,7 @@
 .step-annotation__amount {
-  color: var(--color-brand);
+  color: var(--text-teal);
   font-weight: 800;
   font-size: 13px;
-  background: var(--color-brand-faint);
   border-radius: 6px;
   padding: 1px 5px;
   margin-right: 1px;

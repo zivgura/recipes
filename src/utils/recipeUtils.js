@@ -4,6 +4,14 @@ import {
   parseStepMarkup
 } from '../lib/ingredientMatcher.js'
 
+/**
+ * Wrap text in a left-to-right isolate (U+2066 ... U+2069). Vulgar fractions
+ * are bidi-neutral, so inside Hebrew text "1½" would render as "½1"; isolating
+ * the number keeps whole and fraction in reading order without affecting the
+ * surrounding RTL text.
+ */
+const ltr = text => `\u2066${text}\u2069`
+
 export const fmtAmt = (amount, scale) => {
   const v = amount * scale
   if (v === 0) return ''
@@ -17,7 +25,7 @@ export const fmtAmt = (amount, scale) => {
     [0.75, '¾']
   ]
   for (const [f, s] of fracs)
-    if (Math.abs(frac - f) < 0.05) return (Math.floor(v) || '') + s
+    if (Math.abs(frac - f) < 0.05) return ltr((Math.floor(v) || '') + s)
   return v.toFixed(1)
 }
 

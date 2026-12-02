@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import { fmtAmt, annotateStep } from './recipeUtils.js'
 
+const ltr = text => `\u2066${text}\u2069`
+
 describe('fmtAmt', () => {
   it('returns an empty string for zero', () => {
     expect(fmtAmt(0, 1)).toBe('')
@@ -12,20 +14,20 @@ describe('fmtAmt', () => {
   })
 
   it('uses unicode fractions', () => {
-    expect(fmtAmt(0.25, 1)).toBe('¼')
-    expect(fmtAmt(0.5, 1)).toBe('½')
-    expect(fmtAmt(0.75, 1)).toBe('¾')
-    expect(fmtAmt(1 / 3, 1)).toBe('⅓')
-    expect(fmtAmt(2 / 3, 1)).toBe('⅔')
+    expect(fmtAmt(0.25, 1)).toBe(ltr('¼'))
+    expect(fmtAmt(0.5, 1)).toBe(ltr('½'))
+    expect(fmtAmt(0.75, 1)).toBe(ltr('¾'))
+    expect(fmtAmt(1 / 3, 1)).toBe(ltr('⅓'))
+    expect(fmtAmt(2 / 3, 1)).toBe(ltr('⅔'))
   })
 
   it('combines whole numbers and fractions', () => {
-    expect(fmtAmt(1.5, 1)).toBe('1½')
-    expect(fmtAmt(2.25, 1)).toBe('2¼')
+    expect(fmtAmt(1.5, 1)).toBe(ltr('1½'))
+    expect(fmtAmt(2.25, 1)).toBe(ltr('2¼'))
   })
 
   it('applies the scale factor', () => {
-    expect(fmtAmt(1, 0.5)).toBe('½')
+    expect(fmtAmt(1, 0.5)).toBe(ltr('½'))
     expect(fmtAmt(0.5, 4)).toBe('2')
   })
 
