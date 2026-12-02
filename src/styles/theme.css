@@ -80,8 +80,8 @@
   --color-transparent: transparent;
 
   /* Fonts */
-  --font-family-primary: 'Open Sans', serif;
-  --font-family-secondary: 'Roboto', serif;
+  --font-family-primary: 'Open Sans', sans-serif;
+  --font-family-secondary: 'Heebo', 'Roboto', sans-serif;
 
   --font-size-x-small: 10px;
   --font-size-small: 12px;
