@@ -161,7 +161,7 @@
   background: var(--primary-light);
   border-bottom-left-radius: 50% 40px;
   border-bottom-right-radius: 50% 40px;
-  height: 22vh;
+  /* height: 22vh; */
   display: flex;
   flex-direction: column;
   gap: 24px;

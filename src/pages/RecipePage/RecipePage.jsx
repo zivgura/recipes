@@ -249,7 +249,7 @@ export function RecipePage({ recipe, onBack }) {
         </div>
 
         {(recipe.note ?? '').trim() ? (
-          <p className='recipe-page__note'>{recipe.note}</p>
+          <span className='recipe-page__note'>{recipe.note}</span>
         ) : null}
 
         {/* <div className='recipe-page__layout-wrap'>
