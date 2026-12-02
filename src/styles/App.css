@@ -1,7 +1,7 @@
 .app-fullscreen {
   min-height: 100vh;
   background: var(--color-page-bg);
-  font-family: 'Nunito', sans-serif;
+  font-family: var(--font-family-primary);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -35,7 +35,7 @@
 .app-screen {
   min-height: 100vh;
   background: var(--background-page);
-  font-family: 'Nunito', sans-serif;
+  font-family: var(--font-family-primary);
 }
 
 .app-screen--center {
