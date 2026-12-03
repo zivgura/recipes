@@ -217,7 +217,7 @@ export function RecipePage({ recipe, onBack }) {
                 href={driveFileUrl(recipe.id)}
                 target='_blank'
                 rel='noopener noreferrer'
-                title='Open in Google Drive'
+                title='Edit in Google Docs'
               >
                 {recipe.title}
               </a>

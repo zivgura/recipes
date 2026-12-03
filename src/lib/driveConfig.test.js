@@ -12,9 +12,9 @@ describe('canSeeDriveLink', () => {
 })
 
 describe('driveFileUrl', () => {
-  it('links to the Drive file viewer', () => {
+  it('links to the Docs editor as the owner account', () => {
     expect(driveFileUrl('abc123')).toBe(
-      'https://drive.google.com/file/d/abc123/view'
+      'https://docs.google.com/document/d/abc123/edit?authuser=zivgura6%40gmail.com'
     )
   })
 })
