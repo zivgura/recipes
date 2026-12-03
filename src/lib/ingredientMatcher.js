@@ -23,7 +23,7 @@ import {
  * @typedef {'strong' | 'weak' | 'mod'} WordKind
  * @typedef {{ root: string, forms: Set<string>, kind: WordKind }} PhraseWord
  * @typedef {{ ingredient: object, words: PhraseWord[], key: string }} Phrase
- * @typedef {{ start: number, end: number, ingredients: object[] }} Mention
+ * @typedef {{ start: number, end: number, ingredients: object[], labelled: boolean }} Mention
  */
 
 /** Surface forms a word can take: plain, feminine / plural swaps. */
@@ -117,7 +117,9 @@ export function buildIngredientIndex(ingredients) {
   const phrases = []
   for (const ingredient of ingredients) {
     if (ingredient.noAnnotate) continue
-    if (ingredient.amount === 0 && !ingredient.unit) continue
+    // Ingredients with no amount stay in the index on purpose: "המלח" in a step
+    // about the filling must not borrow the dough's salt just because the
+    // filling's "מלח ופלפל" has no quantity. They simply show nothing.
     const allPhrases = [
       ...phrasesFromName(ingredient.name),
       ...(ingredient.aliases ?? []).map(phraseFromAlias).filter(Boolean)
@@ -243,33 +245,100 @@ function countIngredientGroups(candidates) {
 }
 
 /**
- * Step markup written by the recipe author: `{מים}` means "show these words
- * as they are, never put an amount after them". The braces are removed.
+ * Does the text contain this word (with prefixes and singular/plural)?
+ * Used to spot a step naming an ingredient group ("מכינים את המלית").
  * @param {string} text
- * @returns {{ clean: string, ignored: { start: number, end: number }[] }}
+ * @param {string} word
+ */
+export function textMentionsWord(text, word) {
+  const clean = stripQuotes(word)
+  if (clean.length < 3 || STOP_WORDS.has(clean) || WEAK_WORDS.has(clean))
+    return false
+  const forms = wordForms(clean)
+  return tokenize(text).some(t => [...t.bare].some(b => forms.has(b)))
+}
+
+/** "מרכיבים לבצק" → "בצק" (the short name used in labels and for matching). */
+export function sectionLabel(title) {
+  return stripQuotes(title)
+    .replace(/^\s*(?:ה?מרכיבים|ה?מצרכים)\s*/, '')
+    .replace(/^ל(?=\S{3,})/, '')
+    .trim()
+}
+
+/** Does the author's hint ("מלית", "למלית") point at this group title? */
+function hintMatchesTitle(hint, title) {
+  const norm = w => stripQuotes(w).replace(/^[לב](?=\S{3,})/, '')
+  const h = norm(hint)
+  return h.length >= 2 && norm(sectionLabel(title)).includes(h)
+}
+
+/**
+ * The same ingredient listed in several groups (butter for the dough and for
+ * the filling): pick the right one from, in order, the author's `@…` marker
+ * and the group the step works on. When neither settles it, keep all of them
+ * and ask for them to be shown with their group names.
+ * @param {object[]} group
+ * @param {{ section?: string, hints?: { at: number, hint: string }[] }} context
+ * @param {number} start
+ * @param {number} end
+ * @returns {{ ingredients: object[], labelled: boolean }}
+ */
+function resolveBySection(group, context, start, end) {
+  const titles = [...new Set(group.map(g => g.section).filter(Boolean))]
+  if (titles.length < 2) return { ingredients: group, labelled: false }
+
+  const pickTitle = title => group.filter(g => g.section === title)
+
+  const hint = (context.hints ?? []).find(h => h.at >= start && h.at <= end)
+  if (hint) {
+    const hit = titles.filter(t => hintMatchesTitle(hint.hint, t))
+    if (hit.length === 1)
+      return { ingredients: pickTitle(hit[0]), labelled: false }
+  }
+  if (context.section && titles.includes(context.section))
+    return { ingredients: pickTitle(context.section), labelled: false }
+  return { ingredients: group, labelled: true }
+}
+
+/**
+ * Step markup written by the recipe author:
+ * - `{מים}`: show these words as they are, never put an amount after them.
+ * - `החמאה@מלית`: this is the butter from the group whose title has "מלית".
+ * The braces and the `@…` part are removed from the text.
+ * @param {string} text
+ * @returns {{ clean: string, ignored: { start: number, end: number }[], hints: { at: number, hint: string }[] }}
  */
 export function parseStepMarkup(text) {
   let clean = ''
   const ignored = []
+  const hints = []
+  const re = /\{([^{}]*)\}|@([\u0590-\u05FF"'׳״]+)/g
   let last = 0
-  for (const m of text.matchAll(/\{([^{}]*)\}/g)) {
+  for (const m of text.matchAll(re)) {
     clean += text.slice(last, m.index)
-    const start = clean.length
-    clean += m[1]
-    ignored.push({ start, end: clean.length })
+    if (m[2] === undefined) {
+      const start = clean.length
+      clean += m[1]
+      ignored.push({ start, end: clean.length })
+    } else {
+      hints.push({ at: clean.length, hint: m[2] })
+    }
     last = m.index + m[0].length
   }
   clean += text.slice(last)
-  return { clean, ignored }
+  return { clean, ignored, hints }
 }
 
 /**
  * @param {string} text step text with the markup already removed
  * @param {Phrase[]} phrases
  * @param {{ start: number, end: number }[]} [ignored]
+ * @param {{ section?: string, hints?: { at: number, hint: string }[] }} [context]
+ *   `section`: the ingredient group the step works on; `hints`: author `@…` markers
  * @returns {Mention[]}
  */
-export function findMentions(text, phrases, ignored = []) {
+export function findMentions(text, phrases, ignored = [], context = {}) {
   if (phrases.length === 0) return []
   const tokens = tokenize(text)
   const isIgnored = t => ignored.some(r => t.start < r.end && t.end > r.start)
@@ -294,7 +363,13 @@ export function findMentions(text, phrases, ignored = []) {
     const { left, right } = best[0]
     const first = i - left
     const last = i + right
-    const ingredients = [...new Set(best.map(b => b.phrase.ingredient))]
+    const group = [...new Set(best.map(b => b.phrase.ingredient))]
+    const { ingredients, labelled } = resolveBySection(
+      group,
+      context,
+      tokens[first].start,
+      tokens[last].end
+    )
     const ids = [
       ...best.map(b => `key:${b.phrase.key}`),
       ...ingredients.map(ing => `ing:${ing.id}`)
@@ -309,7 +384,8 @@ export function findMentions(text, phrases, ignored = []) {
       mentions.push({
         start: tokens[first].start,
         end: tokens[last].end,
-        ingredients
+        ingredients,
+        labelled
       })
     }
     floor = last + 1
