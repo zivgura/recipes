@@ -38,8 +38,8 @@ export const canSeeDriveLink = email =>
   !!email && email.trim().toLowerCase() === DRIVE_LINK_EMAIL
 
 /**
- * Opens the recipe file in Google Docs edit mode, as the owner account.
+ * Opens the recipe file in Google Docs edit mode (Google picks the account).
  * @param {string} fileId
  */
 export const driveFileUrl = fileId =>
-  `https://docs.google.com/document/d/${encodeURIComponent(fileId)}/edit?authuser=${encodeURIComponent(DRIVE_LINK_EMAIL)}`
+  `https://docs.google.com/document/d/${encodeURIComponent(fileId)}/edit`
