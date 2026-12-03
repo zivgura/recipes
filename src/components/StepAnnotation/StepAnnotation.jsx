@@ -1,4 +1,4 @@
-import { annotateStep } from '../../utils/recipeUtils.js'
+import { annotateStep, breakSentences } from '../../utils/recipeUtils.js'
 import './StepAnnotation.css'
 
 export function StepAnnotation({
@@ -8,19 +8,23 @@ export function StepAnnotation({
   isDone,
   section
 }) {
-  return annotateStep(stepText, ingredients, scale, section).map(
-    (segment, index) =>
-      segment.ingredient && segment.formattedAmount ? (
-        <span key={index}>
-          {segment.text}
-          <span
-            className={`step-annotation__amount${isDone ? ' step-annotation__amount--muted' : ''}`}
-          >
-            ({segment.formattedAmount})
-          </span>
+  return annotateStep(
+    breakSentences(stepText),
+    ingredients,
+    scale,
+    section
+  ).map((segment, index) =>
+    segment.ingredient && segment.formattedAmount ? (
+      <span key={index}>
+        {segment.text}
+        <span
+          className={`step-annotation__amount${isDone ? ' step-annotation__amount--muted' : ''}`}
+        >
+          ({segment.formattedAmount})
         </span>
-      ) : (
-        <span key={index}>{segment.text}</span>
-      )
+      </span>
+    ) : (
+      <span key={index}>{segment.text}</span>
+    )
   )
 }

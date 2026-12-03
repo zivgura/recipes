@@ -55,6 +55,7 @@
   font-weight: 600;
   color: var(--text-primary);
   line-height: 20px;
+  white-space: pre-line;
   text-decoration: none;
 }
 

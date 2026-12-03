@@ -515,3 +515,10 @@
   flex-direction: column;
   gap: 8px;
 }
+
+.recipe-page__title-link {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--border-lighter);
+  text-underline-offset: 6px;
+}

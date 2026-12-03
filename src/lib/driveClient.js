@@ -71,6 +71,25 @@ async function driveFetch(path, params, auth, context) {
   }
 }
 
+/**
+ * Email of the signed-in Google user (works with the drive.readonly scope).
+ * @param {string} accessToken
+ * @returns {Promise<string | null>} null when it cannot be read
+ */
+export async function fetchDriveUserEmail(accessToken) {
+  try {
+    const res = await fetch(
+      'https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)',
+      { headers: { Authorization: `Bearer ${accessToken}` } }
+    )
+    if (!res.ok) return null
+    const data = await res.json()
+    return data?.user?.emailAddress ?? null
+  } catch {
+    return null
+  }
+}
+
 async function getDriveFileName(fileId, auth) {
   const res = await driveFetch(
     `/${encodeURIComponent(fileId)}`,

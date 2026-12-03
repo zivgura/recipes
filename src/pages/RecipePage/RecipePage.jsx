@@ -3,12 +3,15 @@ import {
   useEffect,
   useLayoutEffect,
   useRef,
-  useCallback
+  useCallback,
+  useContext
 } from 'react'
 import { useSwipeable } from 'react-swipeable'
 import { ArrowRight, RotateCcw } from 'lucide-react'
 import { fmtAmt } from '../../utils/recipeUtils.js'
 import { recipeCategoryList } from '../../lib/recipeCatalog.js'
+import { DriveAuthContext } from '../../context/DriveAuthContext.jsx'
+import { canSeeDriveLink, driveFileUrl } from '../../lib/driveConfig.js'
 import { Section } from '../../components/Section/Section.jsx'
 import { Step } from '../../components/Step/Step.jsx'
 import { RecipeDone } from '../../components/RecipeDone/RecipeDone.jsx'
@@ -25,6 +28,8 @@ const totalStepsOf = recipe =>
   recipe.sections.reduce((a, s) => a + s.steps.length, 0)
 
 export function RecipePage({ recipe, onBack }) {
+  const { userEmail } = useContext(DriveAuthContext)
+  const showDriveLink = canSeeDriveLink(userEmail) && !!recipe.id
   // Restore progress (scale, finished steps, checked ingredients) after a refresh
   const [saved] = useState(() => readProgress(recipe.id))
   const [scale, setScale] = useState(saved.scale)
@@ -205,7 +210,21 @@ export function RecipePage({ recipe, onBack }) {
       </div>
       <div ref={heroRef} className='recipe-page__hero'>
         <div className='recipe-page__title-wrap'>
-          <div className='recipe-page__title'>{recipe.title}</div>
+          <div className='recipe-page__title'>
+            {showDriveLink ? (
+              <a
+                className='recipe-page__title-link'
+                href={driveFileUrl(recipe.id)}
+                target='_blank'
+                rel='noopener noreferrer'
+                title='Edit in Google Docs'
+              >
+                {recipe.title}
+              </a>
+            ) : (
+              recipe.title
+            )}
+          </div>
           <div className='recipe-page__tags'>
             {recipeCategoryList(recipe).map((c, i) => (
               <span
