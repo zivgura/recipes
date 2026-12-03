@@ -1,7 +1,8 @@
 import {
   buildIngredientIndex,
   findMentions,
-  parseStepMarkup
+  parseStepMarkup,
+  sectionLabel
 } from '../lib/ingredientMatcher.js'
 
 /**
@@ -50,30 +51,55 @@ const formatScaledAmount = (ingredient, scale) => {
 
 /**
  * Split a step into plain text and ingredient mentions. A mention carries the
- * scaled amount to show after it; when the recipe lists the same ingredient
- * more than once (say butter for the dough and for the filling), all amounts
- * are shown ("100 גרם / 2 כפות").
+ * scaled amount to show after it. When the recipe lists the same ingredient
+ * more than once, the right one is picked from the step's ingredient group (or
+ * the author's `@…` marker); if that is still unclear, every amount is shown
+ * with its group name: "(בצק: 100 גרם · מלית: 2 כפות)".
+ * @param {string} stepText
+ * @param {object[]} ingredients
+ * @param {number} scale
+ * @param {string} [section] the ingredient group the step works on
  * @returns {StepTextSegment[]}
  */
-export function annotateStep(stepText, ingredients, scale) {
-  const { clean: text, ignored } = parseStepMarkup(stepText)
-  const mentions = findMentions(text, ingredientIndex(ingredients), ignored)
-  if (mentions.length === 0) return [{ text }]
+export function annotateStep(stepText, ingredients, scale, section) {
+  const { clean: text, ignored, hints } = parseStepMarkup(stepText)
+  const mentions = findMentions(text, ingredientIndex(ingredients), ignored, {
+    section,
+    hints
+  })
   /** @type {StepTextSegment[]} */
   const segments = []
   let cursor = 0
-  for (const { start, end, ingredients: group } of mentions) {
+  for (const { start, end, ingredients: group, labelled } of mentions) {
+    const formattedAmount = formatMention(group, labelled, scale)
+    if (!formattedAmount) continue // nothing to show: leave it as plain text
     if (start > cursor) segments.push({ text: text.slice(cursor, start) })
-    const amounts = [
-      ...new Set(group.map(ing => formatScaledAmount(ing, scale)))
-    ].filter(Boolean)
     segments.push({
       text: text.slice(start, end),
       ingredient: group[0],
-      formattedAmount: amounts.join(' / ')
+      formattedAmount
     })
     cursor = end
   }
   if (cursor < text.length) segments.push({ text: text.slice(cursor) })
-  return segments
+  return segments.length > 0 ? segments : [{ text }]
+}
+
+function formatMention(group, labelled, scale) {
+  const unique = list =>
+    [...new Set(list.map(ing => formatScaledAmount(ing, scale)))].filter(
+      Boolean
+    )
+  if (!labelled) return unique(group).join(' / ')
+
+  const titles = [...new Set(group.map(ing => ing.section))]
+  return titles
+    .map(title => {
+      const amounts = unique(group.filter(ing => ing.section === title))
+      if (amounts.length === 0) return ''
+      const label = title ? sectionLabel(title) : ''
+      return label ? `${label}: ${amounts.join(' / ')}` : amounts.join(' / ')
+    })
+    .filter(Boolean)
+    .join(' · ')
 }

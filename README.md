@@ -50,11 +50,12 @@ See `src/data/recipeTemplate.txt` and `public/recipes.example.json`.
 In the Steps tab, an ingredient's amount is shown after its name. It is matched
 automatically; when it guesses wrong, say so inside the recipe document itself:
 
-| Where      | Write                        | Effect                                                      |
-| ---------- | ---------------------------- | ----------------------------------------------------------- |
-| A step     | `{המים}`                     | The word is shown as usual but never gets an amount.        |
-| Ingredient | `1 כפית אגוז מוסקט (=מוסקט)` | Steps may also call it "מוסקט" (separate several with `,`). |
-| Ingredient | `קורט מלח (=-)`              | This ingredient never gets an amount in steps.              |
+| Where      | Write                        | Effect                                                                                                                   |
+| ---------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| A step     | `{המים}`                     | The word is shown as usual but never gets an amount.                                                                     |
+| Ingredient | `1 כפית אגוז מוסקט (=מוסקט)` | Steps may also call it "מוסקט" (separate several with `,`).                                                              |
+| Ingredient | `קורט מלח (=-)`              | This ingredient never gets an amount in steps.                                                                           |
+| Step       | `החמאה@מלית`                 | Same ingredient in two groups: use the amount of the group whose title contains the word after `@` (the `@…` is hidden). |
 
 The braces and the `(=…)` part are not shown in the app. The words "תבלינים" and
 "תבלין" never get an amount (they stand for "all the spices").

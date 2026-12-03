@@ -40,6 +40,7 @@ export function Step({
           >
             <StepAnnotation
               stepText={step.text}
+              section={step.section}
               ingredients={ingredients}
               scale={scale}
               isDone={isDone}

@@ -61,14 +61,18 @@ const IngredientSchema = z.object({
   /** Extra names steps may use for this ingredient: `(=ביצה, ביצי)` in the .docx */
   aliases: z.array(z.string()).optional(),
   /** `(=-)` in the .docx: never show this ingredient's amount in steps */
-  noAnnotate: z.boolean().optional()
+  noAnnotate: z.boolean().optional(),
+  /** Title of the ingredient group it was listed under (only when there are several groups) */
+  section: z.string().optional()
 })
 
 const StepSchema = z.object({
   id: z.string(),
   text: z.string(),
   timer: z.number().nullable(),
-  warning: z.string().nullable()
+  warning: z.string().nullable(),
+  /** Ingredient group this step works on, worked out from the text (see stepSections.js) */
+  section: z.string().optional()
 })
 
 const SectionSchema = z.object({

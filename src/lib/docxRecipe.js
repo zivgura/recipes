@@ -1,4 +1,5 @@
 import { RecipeSchema } from '../schemas/recipeSchema.js'
+import { assignStepSections } from './stepSections.js'
 import {
   isIngredientSubHeader,
   parseIngredientLines
@@ -169,6 +170,7 @@ function parseRecipeBody(text, fallbackTitle) {
     const parsedIng = parseIngredientsRegion(lines[ingIdx], ingLines)
     let sections = parseInstructionSections(stepLines)
     sections = dropDuplicateTitleInFirstSection(sections, title)
+    sections = assignStepSections(sections, parsedIng.ingredients)
     return {
       title,
       ingredients: parsedIng.ingredients,
@@ -389,9 +391,18 @@ function parseIngredientsRegion(firstHeaderLine, rawLines) {
     idx += ingredients.length
     return { title: seg.title, ingredients }
   })
-  const ingredients = ingredientSections.flatMap(s => s.ingredients)
   if (ingredientSections.length > 1) {
-    return { ingredients, ingredientSections }
+    // Remember which group each ingredient came from, so the same ingredient
+    // listed in two groups (butter for the dough and for the filling) can be
+    // told apart in the steps.
+    const tagged = ingredientSections.map(sec => ({
+      ...sec,
+      ingredients: sec.ingredients.map(ing => ({ ...ing, section: sec.title }))
+    }))
+    return {
+      ingredients: tagged.flatMap(sec => sec.ingredients),
+      ingredientSections: tagged
+    }
   }
-  return { ingredients }
+  return { ingredients: ingredientSections.flatMap(sec => sec.ingredients) }
 }
