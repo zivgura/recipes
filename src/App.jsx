@@ -3,6 +3,7 @@ import { MainPage } from './pages/MainPage/MainPage.jsx'
 import { LoadingPage } from './pages/LoadingPage/LoadingPage.jsx'
 import { LoginPage } from './pages/LoginPage/LoginPage.jsx'
 import { RecipePage } from './pages/RecipePage/RecipePage.jsx'
+import { TimerDock } from './components/TimerDock/TimerDock.jsx'
 import { useRecipes } from './hooks/useRecipes.js'
 
 import './styles/App.css'
@@ -17,6 +18,8 @@ export default function App() {
   })
   const [page, setPage] = useState('main')
   const [selected, setSelected] = useState(null)
+  // Step to scroll to once its recipe is on screen (opened from the timer bar).
+  const [pendingStepId, setPendingStepId] = useState(null)
 
   const {
     status,
@@ -66,6 +69,30 @@ export default function App() {
     window.scrollTo(0, 0)
   }
 
+  useEffect(() => {
+    if (!pendingStepId || page !== 'recipe') return
+    const id = setTimeout(() => {
+      document
+        .getElementById(`step-${pendingStepId}`)
+        ?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      setPendingStepId(null)
+    }, 80)
+    return () => clearTimeout(id)
+  }, [pendingStepId, page, selected])
+
+  const openTimerStep = timer => {
+    if (selected?.id === timer.recipeId && page === 'recipe') {
+      document
+        .getElementById(`step-${timer.stepId}`)
+        ?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      return
+    }
+    const recipe = recipes.find(r => r.id === timer.recipeId)
+    if (!recipe) return
+    openRecipe(recipe)
+    setPendingStepId(timer.stepId)
+  }
+
   const goBack = () => {
     try {
       if (window.history.state?.recipe) {
@@ -94,7 +121,9 @@ export default function App() {
           logout={logout}
         />
       ) : (
-        selected && <RecipePage recipe={selected} onBack={goBack} />
+        selected && (
+          <RecipePage key={selected.id} recipe={selected} onBack={goBack} />
+        )
       )
     ) : null
 
@@ -150,6 +179,8 @@ export default function App() {
       )}
 
       {status === 'ready' && <>{mainContent}</>}
+
+      {status === 'ready' && <TimerDock onOpenTimer={openTimerStep} />}
     </>
   )
 }

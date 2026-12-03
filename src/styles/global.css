@@ -18,6 +18,8 @@ input {
 
 body {
   font-family: var(--font-family-primary);
+  /* Keeps content clear of the timer bar (set by TimerDock while it shows). */
+  padding-bottom: var(--timer-dock-space, 0px);
 }
 
 /* Visible keyboard focus for custom button-like elements */

@@ -66,6 +66,17 @@ describe('recipeFromDocxArrayBuffer', () => {
     expect(sections[0].steps[0].text).toBe('מחממים תנור ל 200 מעלות.')
   })
 
+  it('sets a step timer from a duration in the step text', async () => {
+    const r = await parse(
+      TEMPLATE.replace(
+        'מוסיפים שמן ואופים.',
+        'מוסיפים שמן ואופים בתנור כ 10 דקות מכל צד.'
+      )
+    )
+    const timers = r.sections.flatMap(s => s.steps.map(st => st.timer))
+    expect(timers).toEqual([null, null, 600])
+  })
+
   it('assigns unique ids to ingredients and steps', async () => {
     const r = await parse(TEMPLATE)
     const ids = [

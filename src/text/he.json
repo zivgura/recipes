@@ -1,0 +1,23 @@
+{
+  "timer": {
+    "start": "הפעל טיימר",
+    "pause": "השהה טיימר",
+    "resume": "המשך",
+    "done": "הטיימר הסתיים",
+    "restart": "הפעל שוב",
+    "addMinute": "הוסף דקה",
+    "removeMinute": "הפחת דקה",
+    "clear": "אפס טיימר",
+    "stepLabel": "{recipe} · שלב {number}"
+  },
+  "timerDock": {
+    "region": "טיימרים פעילים",
+    "pause": "השהה",
+    "resume": "המשך",
+    "dismiss": "סגור",
+    "done": "הסתיים"
+  },
+  "timerAlert": {
+    "doneTitle": "הטיימר הסתיים"
+  }
+}

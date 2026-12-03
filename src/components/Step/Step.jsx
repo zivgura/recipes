@@ -1,5 +1,6 @@
 import { StepTimer } from '../StepTimer/StepTimer.jsx'
 import { StepAnnotation } from '../StepAnnotation/StepAnnotation.jsx'
+import { t } from '../../lib/text.js'
 import { StepWarning } from '../StepWarning/StepWarning.jsx'
 
 import { onActivateKey } from '../../utils/a11yUtils.js'
@@ -7,6 +8,8 @@ import checkIcon from '../../assets/check-icon.svg'
 import './Step.css'
 export function Step({
   step,
+  recipeId,
+  recipeTitle,
   displayNumber,
   isDone,
   onToggleStep,
@@ -15,6 +18,7 @@ export function Step({
 }) {
   return (
     <div
+      id={`step-${step.id}`}
       role='button'
       tabIndex={0}
       aria-pressed={isDone}
@@ -47,8 +51,17 @@ export function Step({
             />
           </p>
           {step.warning && !isDone && <StepWarning>{step.warning}</StepWarning>}
-          {step.timer && !isDone && (
-            <StepTimer key={step.id} seconds={step.timer} />
+          {step.timer && (
+            <StepTimer
+              recipeId={recipeId}
+              stepId={step.id}
+              label={t('timer.stepLabel', {
+                recipe: recipeTitle,
+                number: displayNumber
+              })}
+              seconds={step.timer}
+              isDone={isDone}
+            />
           )}
         </div>
       </div>

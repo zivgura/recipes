@@ -482,6 +482,8 @@ export function RecipePage({ recipe, onBack }) {
                       <Step
                         key={step.id}
                         step={step}
+                        recipeId={recipe.id}
+                        recipeTitle={recipe.title}
                         displayNumber={secIdx + 1}
                         isDone={!!done[step.id]}
                         onToggleStep={toggleStepDone}
