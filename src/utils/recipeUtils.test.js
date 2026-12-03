@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { fmtAmt, annotateStep } from './recipeUtils.js'
+import { fmtAmt, annotateStep, breakSentences } from './recipeUtils.js'
 
 const ltr = text => `\u2066${text}\u2069`
 
@@ -77,5 +77,41 @@ describe('annotateStep', () => {
   it('does not produce overlapping matches', () => {
     const segments = annotateStep('שמן זית', [oil], 1)
     expect(segments.map(s => s.text).join('')).toBe('שמן זית')
+  })
+})
+
+describe('breakSentences', () => {
+  it('starts a new line after a sentence-ending dot', () => {
+    expect(breakSentences('מערבבים. מוסיפים קמח. אופים.')).toBe(
+      'מערבבים.\nמוסיפים קמח.\nאופים.'
+    )
+  })
+
+  it('leaves decimals and text without a following sentence alone', () => {
+    expect(breakSentences('מוסיפים 1.5 כוסות מים.')).toBe(
+      'מוסיפים 1.5 כוסות מים.'
+    )
+  })
+
+  it('still annotates ingredients on the line after a break', () => {
+    const ingredients = [
+      { id: 'a', name: 'קמח', amount: 2, unit: 'כוסות' },
+      { id: 'b', name: 'סוכר', amount: 1, unit: 'כוס' }
+    ]
+    const text = annotateStep(
+      breakSentences('מכניסים את הקמח. מוסיפים את הסוכר.'),
+      ingredients,
+      1
+    )
+      .map(s => s.text)
+      .join('')
+    expect(text).toBe('מכניסים את הקמח.\nמוסיפים את הסוכר.')
+    expect(
+      annotateStep(
+        breakSentences('מכניסים את הקמח. מוסיפים את הסוכר.'),
+        ingredients,
+        1
+      ).filter(s => s.ingredient)
+    ).toHaveLength(2)
   })
 })

@@ -61,6 +61,13 @@ const formatScaledAmount = (ingredient, scale) => {
  * @param {string} [section] the ingredient group the step works on
  * @returns {StepTextSegment[]}
  */
+/**
+ * Start a new line after every sentence-ending dot, so long steps are easier to scan.
+ * Dots inside numbers ("1.5") or not followed by a space are left alone.
+ * @param {string} text
+ */
+export const breakSentences = text => text.replace(/\.[ \t]+(?=\S)/g, '.\n')
+
 export function annotateStep(stepText, ingredients, scale, section) {
   const { clean: text, ignored, hints } = parseStepMarkup(stepText)
   const mentions = findMentions(text, ingredientIndex(ingredients), ignored, {

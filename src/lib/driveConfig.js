@@ -29,3 +29,14 @@ export function getRecipesFileId() {
 export function getRecipesFolderId() {
   return import.meta.env.VITE_RECIPES_FOLDER_ID || ''
 }
+
+/** Only this Google account sees the "open in Drive" link on the recipe title. */
+export const DRIVE_LINK_EMAIL = 'zivgura6@gmail.com'
+
+/** @param {string | null | undefined} email */
+export const canSeeDriveLink = email =>
+  !!email && email.trim().toLowerCase() === DRIVE_LINK_EMAIL
+
+/** @param {string} fileId */
+export const driveFileUrl = fileId =>
+  `https://drive.google.com/file/d/${encodeURIComponent(fileId)}/view`
