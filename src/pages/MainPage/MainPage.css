@@ -9,8 +9,9 @@
   background: var(--primary-light);
   border-bottom-left-radius: 50% 40px;
   border-bottom-right-radius: 50% 40px;
-  height: 29vh;
-  margin-bottom: 3em;
+  /* Height follows the content (not the screen), and the photo below hangs
+     half over the edge on every screen size. */
+  margin-bottom: 3.75em;
 }
 
 .main-page__header-logout {
@@ -45,6 +46,14 @@
 
 .main-page__icon {
   height: 6em;
+  margin-bottom: -3em;
+}
+
+/* On wide screens the content stays a phone-like column in the middle. */
+.main-page__subtitle-wrap,
+.main-page__list-pad {
+  max-width: 720px;
+  margin-inline: auto;
 }
 
 .main-page__subtitle-wrap {
@@ -190,7 +199,7 @@
   left: 0;
   top: 0;
   bottom: 16px;
-  width: 10vw;
+  width: 40px;
   pointer-events: none;
   background: linear-gradient(
     to left,
@@ -217,7 +226,7 @@
   left: 0;
   top: 0;
   bottom: 16px;
-  width: 5vw;
+  width: 20px;
   pointer-events: none;
   background: linear-gradient(
     to left,

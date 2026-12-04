@@ -1,9 +1,12 @@
+/* The picture always fills the height, centred. On a phone that is the same
+   as "cover" (the sides are cropped); on a wider screen the whole picture
+   shows and the sides take its own background colour. */
 .login-page.app-fullscreen {
-  background-color: var(--background-page);
+  background-color: #fefcff;
   background-image: url(../../assets/login.svg);
   background-position: center center;
   background-repeat: no-repeat;
-  background-size: cover;
+  background-size: auto 100%;
 }
 
 .login-page .app-auth-label {
