@@ -58,7 +58,9 @@ async function showNotification(timer) {
   if (typeof Notification === 'undefined') return
   if (Notification.permission !== 'granted') return
   const options = {
-    body: timer.label,
+    body: timer.stepNumber
+      ? `${timer.label} · ${t('timer.stepNumber', { number: timer.stepNumber })}`
+      : timer.label,
     tag: timer.key,
     icon: `${import.meta.env.BASE_URL}icons/icon-192.png`,
     vibrate: [300, 150, 300, 150, 300]

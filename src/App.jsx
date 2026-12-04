@@ -18,8 +18,9 @@ export default function App() {
   })
   const [page, setPage] = useState('main')
   const [selected, setSelected] = useState(null)
-  // Step to scroll to once its recipe is on screen (opened from the timer bar).
-  const [pendingStepId, setPendingStepId] = useState(null)
+  // Step to show, from the timer bar. A new object on every tap, so tapping
+  // the same timer again shows its step again.
+  const [stepFocus, setStepFocus] = useState(null)
 
   const {
     status,
@@ -57,6 +58,7 @@ export default function App() {
   }, [])
 
   const openRecipe = r => {
+    setStepFocus(null)
     setSelected(r)
     setPage('recipe')
     try {
@@ -69,28 +71,14 @@ export default function App() {
     window.scrollTo(0, 0)
   }
 
-  useEffect(() => {
-    if (!pendingStepId || page !== 'recipe') return
-    const id = setTimeout(() => {
-      document
-        .getElementById(`step-${pendingStepId}`)
-        ?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-      setPendingStepId(null)
-    }, 80)
-    return () => clearTimeout(id)
-  }, [pendingStepId, page, selected])
-
+  // Opens the timer's recipe on its instructions, scrolled to the step.
   const openTimerStep = timer => {
-    if (selected?.id === timer.recipeId && page === 'recipe') {
-      document
-        .getElementById(`step-${timer.stepId}`)
-        ?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-      return
+    if (selected?.id !== timer.recipeId || page !== 'recipe') {
+      const recipe = recipes.find(r => r.id === timer.recipeId)
+      if (!recipe) return
+      openRecipe(recipe)
     }
-    const recipe = recipes.find(r => r.id === timer.recipeId)
-    if (!recipe) return
-    openRecipe(recipe)
-    setPendingStepId(timer.stepId)
+    setStepFocus({ stepId: timer.stepId })
   }
 
   const goBack = () => {
@@ -122,7 +110,12 @@ export default function App() {
         />
       ) : (
         selected && (
-          <RecipePage key={selected.id} recipe={selected} onBack={goBack} />
+          <RecipePage
+            key={selected.id}
+            recipe={selected}
+            onBack={goBack}
+            focusStep={stepFocus}
+          />
         )
       )
     ) : null

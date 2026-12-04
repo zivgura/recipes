@@ -30,17 +30,18 @@ export function useActiveTimers() {
 /**
  * One step's timer: its state (a default idle timer until first used) and the
  * actions on it.
- * @param {{ recipeId: string, stepId: string, label: string, seconds: number }} info
+ * @param {{ recipeId: string, stepId: string, label: string, stepNumber?: number, seconds: number }} info
  */
-export function useStepTimer({ recipeId, stepId, label, seconds }) {
+export function useStepTimer({ recipeId, stepId, label, stepNumber, seconds }) {
   const { timers, now } = useSyncExternalStore(
     timerStore.subscribe,
     timerStore.getSnapshot
   )
   const key = timerKey(recipeId, stepId)
   const timer =
-    timers[key] ?? createTimer({ recipeId, stepId, label, seconds }, now)
-  const info = { recipeId, stepId, label, seconds }
+    timers[key] ??
+    createTimer({ recipeId, stepId, label, stepNumber, seconds }, now)
+  const info = { recipeId, stepId, label, stepNumber, seconds }
   return {
     timer,
     now,
@@ -60,5 +61,6 @@ export const timerActions = {
     timerStore.start(info)
   },
   pause: info => timerStore.pause(info),
+  adjust: (info, deltaSeconds) => timerStore.adjust(info, deltaSeconds),
   clear: key => timerStore.clear(key)
 }

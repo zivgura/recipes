@@ -37,6 +37,58 @@ const DURATION = new RegExp(
 
 const toNumber = s => Number(s.replace(',', '.'))
 
+function secondsOf(m) {
+  const [
+    ,
+    from,
+    ,
+    unit,
+    half,
+    quarter,
+    hourAndHalf,
+    minuteAndHalf,
+    twoHours,
+    twoMinutes,
+    minute,
+    hour
+  ] = m
+  if (from !== undefined) return toNumber(from) * UNIT_SECONDS[unit]
+  if (half) return 1800
+  if (quarter) return 900
+  if (hourAndHalf) return 5400
+  if (minuteAndHalf) return 90
+  if (twoHours) return 7200
+  if (twoMinutes) return 120
+  if (minute) return 60
+  if (hour) return 3600
+  return 0
+}
+
+/**
+ * Every duration written in the text, with where it sits.
+ * @param {string} text
+ * @returns {{ start: number, end: number, seconds: number }[]}
+ */
+export function findDurations(text) {
+  const out = []
+  for (const m of text.matchAll(DURATION)) {
+    const seconds = Math.round(secondsOf(m))
+    if (seconds > 0)
+      out.push({ start: m.index, end: m.index + m[0].length, seconds })
+  }
+  return out
+}
+
+/**
+ * Where the step's timer is written in the text ("חצי שעה"), so it can be
+ * shown as the button that starts the timer; null when it is not in `text`.
+ * @param {string} text
+ * @param {number} seconds the step's timer
+ */
+export function findTimerPhrase(text, seconds) {
+  return findDurations(text).find(d => d.seconds === seconds) ?? null
+}
+
 /**
  * Seconds for a step, read from a duration written in its text, or null.
  *
@@ -48,33 +100,6 @@ const toNumber = s => Number(s.replace(',', '.'))
  * @returns {number | null}
  */
 export function parseStepTimer(text) {
-  const found = new Set()
-  for (const m of text.matchAll(DURATION)) {
-    const [
-      ,
-      from,
-      ,
-      unit,
-      half,
-      quarter,
-      hourAndHalf,
-      minuteAndHalf,
-      twoHours,
-      twoMinutes,
-      minute,
-      hour
-    ] = m
-    let seconds
-    if (from !== undefined) seconds = toNumber(from) * UNIT_SECONDS[unit]
-    else if (half) seconds = 1800
-    else if (quarter) seconds = 900
-    else if (hourAndHalf) seconds = 5400
-    else if (minuteAndHalf) seconds = 90
-    else if (twoHours) seconds = 7200
-    else if (twoMinutes) seconds = 120
-    else if (minute) seconds = 60
-    else if (hour) seconds = 3600
-    if (seconds > 0) found.add(Math.round(seconds))
-  }
+  const found = new Set(findDurations(text).map(d => d.seconds))
   return found.size === 1 ? [...found][0] : null
 }

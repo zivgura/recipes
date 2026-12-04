@@ -4,7 +4,8 @@ import { createTimerStore, TIMERS_STORAGE_KEY } from './timerStore.js'
 const info = {
   recipeId: 'r1',
   stepId: 's0-0',
-  label: 'מרק · שלב 1',
+  label: 'מרק',
+  stepNumber: 1,
   seconds: 60
 }
 const KEY = 'r1:s0-0'

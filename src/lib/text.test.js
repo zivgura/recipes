@@ -18,19 +18,15 @@ const leafKeys = (node, path = []) =>
 
 describe('t', () => {
   it('looks up a string by dot path', () => {
-    expect(t('timer.start')).toBe(he.timer.start)
+    expect(t('timer.done')).toBe(he.timer.done)
   })
 
   it('fills {placeholders}', () => {
-    expect(t('timer.stepLabel', { recipe: 'קינואה', number: 2 })).toBe(
-      'קינואה · שלב 2'
-    )
+    expect(t('timer.stepNumber', { number: 2 })).toBe('שלב 2')
   })
 
   it('leaves an unknown placeholder as written', () => {
-    expect(t('timer.stepLabel', { recipe: 'קינואה' })).toBe(
-      'קינואה · שלב {number}'
-    )
+    expect(t('timer.stepNumber', { step: 2 })).toBe('שלב {number}')
   })
 
   it('returns the key for a missing string', () => {

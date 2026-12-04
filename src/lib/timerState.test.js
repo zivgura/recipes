@@ -14,7 +14,8 @@ import {
 const info = {
   recipeId: 'r1',
   stepId: 's0-1',
-  label: 'מרק · שלב 1',
+  label: 'מרק',
+  stepNumber: 1,
   seconds: 300
 }
 const T0 = 1_000_000
@@ -103,5 +104,12 @@ describe('restoreTimers', () => {
     expect(out).toEqual({})
     expect(restoreTimers('nope', T0)).toEqual({})
     expect(restoreTimers(null, T0)).toEqual({})
+  })
+
+  it('moves the step number out of an older timer name', () => {
+    const old = { ...running, label: 'מרק עדשים · שלב 3' }
+    delete old.stepNumber
+    const out = restoreTimers({ [old.key]: old }, T0)
+    expect(out[old.key]).toMatchObject({ label: 'מרק עדשים', stepNumber: 3 })
   })
 })

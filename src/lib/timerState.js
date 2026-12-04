@@ -11,6 +11,7 @@
  *   recipeId: string,
  *   stepId: string,
  *   label: string,
+ *   stepNumber?: number,
  *   seconds: number,
  *   status: TimerStatus,
  *   totalMs: number,
@@ -28,17 +29,21 @@ const STATUSES = ['idle', 'running', 'paused', 'done']
 export const timerKey = (recipeId, stepId) => `${recipeId}:${stepId}`
 
 /**
- * @param {{ recipeId: string, stepId: string, label: string, seconds: number }} info
+ * @param {{ recipeId: string, stepId: string, label: string, stepNumber?: number, seconds: number }} info
  * @param {number} now
  * @returns {Timer}
  */
-export function createTimer({ recipeId, stepId, label, seconds }, now) {
+export function createTimer(
+  { recipeId, stepId, label, stepNumber = null, seconds },
+  now
+) {
   const ms = seconds * 1000
   return {
     key: timerKey(recipeId, stepId),
     recipeId,
     stepId,
     label,
+    stepNumber,
     seconds,
     status: 'idle',
     totalMs: ms,
@@ -129,6 +134,16 @@ const isTimer = value =>
   (value.status !== 'running' || Number.isFinite(value.endAt))
 
 /**
+ * Timers saved before the step number had its own field kept it at the end of
+ * the name ("מרק · שלב 3"), where a long name hides it. Split it out.
+ */
+function withStepNumber(timer) {
+  if (timer.stepNumber) return timer
+  const m = /^(.+) · \D*(\d+)$/.exec(timer.label)
+  return m ? { ...timer, label: m[1], stepNumber: Number(m[2]) } : timer
+}
+
+/**
  * Timers from storage: invalid or stale entries are dropped, and timers that
  * finished while the app was closed come back as done.
  * @param {unknown} raw parsed JSON
@@ -141,7 +156,7 @@ export function restoreTimers(raw, now) {
   if (!raw || typeof raw !== 'object') return out
   for (const value of Object.values(raw)) {
     if (!isTimer(value) || now - value.updatedAt > TIMER_TTL_MS) continue
-    out[value.key] = settleTimer(value, now)
+    out[value.key] = settleTimer(withStepNumber(value), now)
   }
   return out
 }

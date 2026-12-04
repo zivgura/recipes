@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { parseStepTimer } from './stepTimer.js'
+import { findTimerPhrase, parseStepTimer } from './stepTimer.js'
 
 describe('parseStepTimer', () => {
   it('reads a number of minutes', () => {
@@ -52,5 +52,27 @@ describe('parseStepTimer', () => {
 
   it('keeps one timer when the same time is mentioned twice', () => {
     expect(parseStepTimer('מבשלים 5 דקות, ואז עוד 5 דקות.')).toBe(300)
+  })
+})
+
+describe('findTimerPhrase', () => {
+  it('finds where the timer is written', () => {
+    const text = 'משרים את הקינואה לפחות חצי שעה, שוטפים אותה.'
+    const found = findTimerPhrase(text, 1800)
+    expect(text.slice(found.start, found.end)).toBe('חצי שעה')
+  })
+
+  it('includes the whole range and its prefix', () => {
+    const text = 'מבשלים כ 3-4 דקות מכל צד.'
+    const found = findTimerPhrase(text, 180)
+    expect(text.slice(found.start, found.end)).toBe('3-4 דקות')
+    const prefixed = 'מקררים כחצי שעה.'
+    const p = findTimerPhrase(prefixed, 1800)
+    expect(prefixed.slice(p.start, p.end)).toBe('כחצי שעה')
+  })
+
+  it('returns null when the time is not in this text', () => {
+    expect(findTimerPhrase('טורפים את הביצים.', 300)).toBeNull()
+    expect(findTimerPhrase('מבשלים 10 דקות.', 300)).toBeNull()
   })
 })

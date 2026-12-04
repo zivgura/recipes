@@ -27,7 +27,7 @@ const MIN_TAB_SWIPE_PX = 48
 const totalStepsOf = recipe =>
   recipe.sections.reduce((a, s) => a + s.steps.length, 0)
 
-export function RecipePage({ recipe, onBack }) {
+export function RecipePage({ recipe, onBack, focusStep }) {
   const { userEmail } = useContext(DriveAuthContext)
   const showDriveLink = canSeeDriveLink(userEmail) && !!recipe.id
   // Restore progress (scale, finished steps, checked ingredients) after a refresh
@@ -36,7 +36,26 @@ export function RecipePage({ recipe, onBack }) {
   const [done, setDone] = useState(saved.done)
   const [checkedIngs, setCheckedIngs] = useState(saved.checkedIngs)
   // const [recipeLayout, setRecipeLayout] = useState('combined')
-  const [recipeTab, setRecipeTab] = useState('ingredients')
+  const [recipeTab, setRecipeTab] = useState(() =>
+    focusStep ? 'directions' : 'ingredients'
+  )
+  // A step asked for from the timer bar: switch to the instructions (here,
+  // while rendering, as React suggests for state that follows a prop) and
+  // scroll to it once it is on screen (the effect below).
+  const [shownFocus, setShownFocus] = useState(focusStep)
+  if (focusStep !== shownFocus) {
+    setShownFocus(focusStep)
+    if (focusStep) setRecipeTab('directions')
+  }
+  useEffect(() => {
+    if (!focusStep) return
+    const id = setTimeout(() => {
+      document
+        .getElementById(`step-${focusStep.stepId}`)
+        ?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    }, 80)
+    return () => clearTimeout(id)
+  }, [focusStep])
   // A recipe restored as already finished should not re-open the "done" modal.
   const [recipeDoneDismissed, setRecipeDoneDismissed] = useState(
     () =>

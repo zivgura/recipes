@@ -1,130 +1,105 @@
-import { useStepTimer } from '../../hooks/useTimers.js'
 import { t } from '../../lib/text.js'
 import { formatClock } from '../../utils/timerUtils.js'
-import { progressLeft, timeLeftMs } from '../../lib/timerState.js'
+import { timeLeftMs } from '../../lib/timerState.js'
 import './StepTimer.css'
 
-const ADJUST_SECONDS = 60
+const stopping = fn => e => {
+  e.stopPropagation()
+  fn()
+}
 
-export function StepTimer({ recipeId, stepId, label, seconds, isDone }) {
-  const { timer, now, start, pause, adjust, clear } = useStepTimer({
-    recipeId,
-    stepId,
-    label,
-    seconds
-  })
+export function ClockIcon({ size = 14 }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox='0 0 24 24'
+      fill='none'
+      stroke='currentColor'
+      strokeWidth='2.4'
+      strokeLinecap='round'
+      strokeLinejoin='round'
+      aria-hidden='true'
+    >
+      <circle cx='12' cy='13' r='8' />
+      <path d='M12 9v4l2.5 2.5M9 2h6' />
+    </svg>
+  )
+}
+
+export function PlayPauseIcon({ playing, size = 11 }) {
+  return (
+    <svg width={size} height={size} viewBox='0 0 24 24' aria-hidden='true'>
+      {playing ? (
+        <path fill='currentColor' d='M6 4h4.5v16H6zM13.5 4H18v16h-4.5z' />
+      ) : (
+        <path
+          fill='currentColor'
+          d='M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5z'
+        />
+      )}
+    </svg>
+  )
+}
+
+/**
+ * The time words in the step text ("חצי שעה"), shown as a link with a small
+ * clock. Tapping it starts the step's timer.
+ */
+export function StepTimerLink({ words, seconds, onStart }) {
+  return (
+    <button
+      type='button'
+      className='step-timer-link'
+      onClick={stopping(onStart)}
+      aria-label={t('timer.startFor', { time: formatClock(seconds) })}
+    >
+      {words}
+      <ClockIcon size={13} />
+    </button>
+  )
+}
+
+/**
+ * Under the step number while a timer is started: clock and play/pause icons
+ * over the time left. Tapping pauses or resumes; a finished timer is
+ * dismissed with a tap.
+ */
+export function StepTimerBadge({ timer, now, onPause, onResume, onDismiss }) {
   const { status } = timer
-  const finished = status === 'done'
-  const running = status === 'running'
-  const started = status !== 'idle'
+  const clock = formatClock(Math.ceil(timeLeftMs(timer, now) / 1000))
 
-  // A step that is ticked off hides a timer that was never started, but one in
-  // progress stays so it keeps counting and can still be stopped.
-  if (isDone && !started) return null
-
-  const leftMs = timeLeftMs(timer, now)
-  const clock = formatClock(Math.ceil(leftMs / 1000))
-  const stop = fn => e => {
-    e.stopPropagation()
-    fn()
+  if (status === 'done') {
+    return (
+      <button
+        type='button'
+        className='step-timer-badge step-timer-badge--done'
+        onClick={stopping(onDismiss)}
+        aria-label={t('timer.dismiss')}
+      >
+        <ClockIcon />
+        <span className='step-timer-badge__time' role='status'>
+          {t('timer.done')}
+        </span>
+      </button>
+    )
   }
 
+  const running = status === 'running'
   return (
-    <div
-      onClick={e => e.stopPropagation()}
-      className={`step-timer${finished ? ' step-timer--complete' : ''}${running ? ' step-timer--running' : ''}`}
+    <button
+      type='button'
+      className={`step-timer-badge${running ? '' : ' step-timer-badge--paused'}`}
+      onClick={stopping(running ? onPause : onResume)}
+      aria-label={t(running ? 'timer.pause' : 'timer.resume', { time: clock })}
     >
-      <div className='step-timer__top'>
-        <span
-          className='step-timer__clock'
-          role='timer'
-          dir='ltr'
-          aria-label={clock}
-        >
-          {finished ? '00:00' : clock}
-        </span>
-        {!finished && (
-          <div className='step-timer__adjust'>
-            <button
-              type='button'
-              className='step-timer__btn-round'
-              onClick={stop(() => adjust(-ADJUST_SECONDS))}
-              aria-label={t('timer.removeMinute')}
-            >
-              −1
-            </button>
-            <button
-              type='button'
-              className='step-timer__btn-round'
-              onClick={stop(() => adjust(ADJUST_SECONDS))}
-              aria-label={t('timer.addMinute')}
-            >
-              +1
-            </button>
-          </div>
-        )}
-      </div>
-
-      <div className='step-timer__bar' aria-hidden='true'>
-        <div
-          className='step-timer__bar-fill'
-          style={{
-            transform: `scaleX(${finished ? 0 : progressLeft(timer, now)})`
-          }}
-        />
-      </div>
-
-      <div className='step-timer__actions'>
-        {finished ? (
-          <>
-            <span className='step-timer__done-text' role='status'>
-              {t('timer.done')} ✓
-            </span>
-            <button
-              type='button'
-              className='step-timer__btn-main'
-              onClick={stop(() => {
-                clear()
-                start()
-              })}
-            >
-              {t('timer.restart')}
-            </button>
-            <button
-              type='button'
-              className='step-timer__btn-reset'
-              onClick={stop(clear)}
-              aria-label={t('timer.clear')}
-            >
-              ↺
-            </button>
-          </>
-        ) : (
-          <>
-            <button
-              type='button'
-              className={`step-timer__btn-main${running ? ' step-timer__btn-main--running' : ''}`}
-              onClick={stop(running ? pause : start)}
-            >
-              {running
-                ? t('timer.pause')
-                : status === 'paused'
-                  ? t('timer.resume')
-                  : t('timer.start')}
-            </button>
-            {started && (
-              <button
-                type='button'
-                className='step-timer__btn-reset'
-                onClick={stop(clear)}
-                aria-label={t('timer.clear')}
-              >
-                ↺
-              </button>
-            )}
-          </>
-        )}
-      </div>
-    </div>
+      <span className='step-timer-badge__icons'>
+        <ClockIcon />
+        <PlayPauseIcon playing={running} />
+      </span>
+      <span className='step-timer-badge__time' dir='ltr' role='timer'>
+        {clock}
+      </span>
+    </button>
   )
 }
