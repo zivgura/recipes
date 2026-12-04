@@ -11,9 +11,14 @@
   font-weight: 700;
 }
 
+/* The wavy frames stretch across any width at their natural height, so a
+   wide screen gets longer waves, not repeated copies. */
 .loading-page::before {
   content: '';
   background-image: url('../../assets/page-top-frame.svg');
+  background-repeat: no-repeat;
+  background-position: top center;
+  background-size: 100% 604px;
   width: 100%;
   height: 20vh;
 }
@@ -21,6 +26,9 @@
 .loading-page::after {
   content: '';
   background-image: url('../../assets/page-bottom-frame.svg');
+  background-repeat: no-repeat;
+  background-position: bottom center;
+  background-size: 100% 306px;
   width: 100%;
   height: 30vh;
 }
