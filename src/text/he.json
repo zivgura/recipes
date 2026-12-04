@@ -1,0 +1,23 @@
+{
+  "timer": {
+    "startFor": "הפעל טיימר ל-{time}",
+    "pause": "השהה טיימר, נותרו {time}",
+    "resume": "המשך טיימר, נותרו {time}",
+    "done": "הסתיים",
+    "dismiss": "הטיימר הסתיים, הקש לסגירה",
+    "stepNumber": "שלב {number}"
+  },
+  "timerDock": {
+    "region": "טיימרים פעילים",
+    "open": "פתח את {name}",
+    "pause": "השהה",
+    "resume": "המשך",
+    "addMinute": "הוסף דקה",
+    "removeMinute": "הפחת דקה",
+    "dismiss": "סגור טיימר",
+    "done": "הסתיים"
+  },
+  "timerAlert": {
+    "doneTitle": "הטיימר הסתיים"
+  }
+}

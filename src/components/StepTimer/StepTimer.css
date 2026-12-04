@@ -1,54 +1,70 @@
-.step-timer {
-  display: inline-flex;
+/* The time words in the step text, as a link that starts the timer */
+.step-timer-link {
+  display: inline;
+  padding: 0;
+  border: none;
+  background: transparent;
+  font: inherit;
+  color: var(--primary-dark);
+  text-decoration: underline dotted var(--primary-main);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.step-timer-link svg {
+  margin-inline-start: 3px;
+  vertical-align: -2px;
+}
+
+/* Under the step number while a timer is started */
+.step-timer-badge {
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 8px;
-  border-radius: 24px;
-  padding: 6px 12px 6px 8px;
-  margin-top: 10px;
-  border: 1.5px solid var(--color-brand);
-  background: var(--color-brand-faint);
-}
-
-.step-timer--complete {
-  border-color: var(--color-accent);
-  background: var(--color-accent-faint);
-}
-
-.step-timer__svg-progress {
-  transform: rotate(-90deg);
-  transform-origin: 15px 15px;
-  transition: stroke-dasharray 1s linear;
-}
-
-.step-timer__btn-main {
+  gap: 2px;
+  min-width: 44px;
+  min-height: 44px;
+  margin: 4px -8px 0;
+  padding: 4px 0;
   border: none;
-  border-radius: 16px;
-  padding: 4px 12px;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
+  border-radius: 12px;
+  background: transparent;
   font-family: inherit;
-  background: var(--color-brand);
-  color: var(--color-text-on-brand);
-}
-
-.step-timer__btn-main--done {
-  background: transparent;
-  color: var(--color-accent);
-  cursor: default;
-}
-
-.step-timer__btn-main--running {
-  background: var(--color-danger-soft);
-  color: var(--color-danger);
-}
-
-.step-timer__btn-reset {
-  background: transparent;
-  border: none;
-  font-size: 15px;
+  color: var(--primary-dark);
   cursor: pointer;
-  color: var(--color-brand-light);
-  padding: 2px;
+}
+
+.step-timer-badge__icons {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.step-timer-badge__time {
+  font-size: 11px;
+  font-weight: 700;
   line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.step-timer-badge--paused {
+  color: var(--text-secondary);
+}
+
+.step-timer-badge--done {
+  color: var(--primary-dark);
+  animation: step-timer-blink 1.2s ease-in-out infinite;
+}
+
+@keyframes step-timer-blink {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .step-timer-badge--done {
+    animation: none;
+  }
 }

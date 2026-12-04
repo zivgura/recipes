@@ -1,161 +1,105 @@
-import { useState, useEffect, useRef, useCallback } from 'react'
-import { remainingSeconds } from '../../utils/timerUtils.js'
+import { t } from '../../lib/text.js'
+import { formatClock } from '../../utils/timerUtils.js'
+import { timeLeftMs } from '../../lib/timerState.js'
 import './StepTimer.css'
 
-export function StepTimer({ seconds }) {
-  const [timeLeft, setTimeLeft] = useState(seconds)
-  const [running, setRunning] = useState(false)
-  // Wall-clock moment the timer should hit zero. Using timestamps (not a
-  // decrementing counter) keeps the time correct when the phone sleeps or the
-  // tab is in the background and the browser throttles intervals.
-  const endAtRef = useRef(0)
-  const wakeLockRef = useRef(null)
+const stopping = fn => e => {
+  e.stopPropagation()
+  fn()
+}
 
-  const finish = useCallback(() => {
-    setTimeLeft(0)
-    setRunning(false)
-    try {
-      navigator.vibrate?.([300, 150, 300, 150, 300])
-    } catch {}
-  }, [])
-
-  const tick = useCallback(() => {
-    const left = remainingSeconds(endAtRef.current, Date.now())
-    if (left <= 0) finish()
-    else setTimeLeft(left)
-  }, [finish])
-
-  useEffect(() => {
-    if (!running) return
-    const id = setInterval(tick, 250)
-    document.addEventListener('visibilitychange', tick)
-    return () => {
-      clearInterval(id)
-      document.removeEventListener('visibilitychange', tick)
-    }
-  }, [running, tick])
-
-  // Keep the screen awake while a timer runs (where supported).
-  useEffect(() => {
-    if (!running || !('wakeLock' in navigator)) return
-    let cancelled = false
-    const acquire = async () => {
-      try {
-        const lock = await navigator.wakeLock.request('screen')
-        if (cancelled) lock.release().catch(() => {})
-        else wakeLockRef.current = lock
-      } catch {}
-    }
-    acquire()
-    // Wake locks are released when the tab is hidden; re-acquire on return.
-    const onVisible = () => {
-      if (document.visibilityState === 'visible') acquire()
-    }
-    document.addEventListener('visibilitychange', onVisible)
-    return () => {
-      cancelled = true
-      document.removeEventListener('visibilitychange', onVisible)
-      wakeLockRef.current?.release().catch(() => {})
-      wakeLockRef.current = null
-    }
-  }, [running])
-
-  const toggleRunning = () => {
-    if (running) {
-      setRunning(false)
-      return
-    }
-    endAtRef.current = Date.now() + timeLeft * 1000
-    setRunning(true)
-  }
-
-  const reset = () => {
-    setTimeLeft(seconds)
-    setRunning(false)
-  }
-
-  const mins = Math.floor(timeLeft / 60),
-    secs = timeLeft % 60
-  const done = timeLeft === 0,
-    pct = timeLeft / seconds,
-    circ = 2 * Math.PI * 13
+export function ClockIcon({ size = 14 }) {
   return (
-    <div
-      onClick={e => e.stopPropagation()}
-      className={`step-timer${done ? ' step-timer--complete' : ''}`}
+    <svg
+      width={size}
+      height={size}
+      viewBox='0 0 24 24'
+      fill='none'
+      stroke='currentColor'
+      strokeWidth='2.4'
+      strokeLinecap='round'
+      strokeLinejoin='round'
+      aria-hidden='true'
     >
-      <svg width='30' height='30'>
-        <circle
-          cx='15'
-          cy='15'
-          r='13'
-          fill='none'
-          stroke={done ? 'var(--color-accent)' : 'var(--color-brand-light)'}
-          strokeWidth='2.5'
+      <circle cx='12' cy='13' r='8' />
+      <path d='M12 9v4l2.5 2.5M9 2h6' />
+    </svg>
+  )
+}
+
+export function PlayPauseIcon({ playing, size = 11 }) {
+  return (
+    <svg width={size} height={size} viewBox='0 0 24 24' aria-hidden='true'>
+      {playing ? (
+        <path fill='currentColor' d='M6 4h4.5v16H6zM13.5 4H18v16h-4.5z' />
+      ) : (
+        <path
+          fill='currentColor'
+          d='M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5z'
         />
-        {!done && (
-          <circle
-            cx='15'
-            cy='15'
-            r='13'
-            fill='none'
-            stroke='var(--color-brand)'
-            strokeWidth='2.5'
-            strokeLinecap='round'
-            strokeDasharray={`${pct * circ} ${circ}`}
-            strokeDashoffset={circ * 0.25}
-            className='step-timer__svg-progress'
-          />
-        )}
-        {done ? (
-          <text
-            x='15'
-            y='20'
-            textAnchor='middle'
-            fontSize='13'
-            fill='var(--color-accent)'
-            fontWeight='600'
-          >
-            ✓
-          </text>
-        ) : (
-          <text
-            x='15'
-            y='19.5'
-            textAnchor='middle'
-            fontSize='7.5'
-            fill='var(--color-brand)'
-            fontFamily='inherit'
-            fontWeight='600'
-          >
-            {String(mins).padStart(2, '0')}:{String(secs).padStart(2, '0')}
-          </text>
-        )}
-      </svg>
+      )}
+    </svg>
+  )
+}
+
+/**
+ * The time words in the step text ("חצי שעה"), shown as a link with a small
+ * clock. Tapping it starts the step's timer.
+ */
+export function StepTimerLink({ words, seconds, onStart }) {
+  return (
+    <button
+      type='button'
+      className='step-timer-link'
+      onClick={stopping(onStart)}
+      aria-label={t('timer.startFor', { time: formatClock(seconds) })}
+    >
+      {words}
+      <ClockIcon size={13} />
+    </button>
+  )
+}
+
+/**
+ * Under the step number while a timer is started: clock and play/pause icons
+ * over the time left. Tapping pauses or resumes; a finished timer is
+ * dismissed with a tap.
+ */
+export function StepTimerBadge({ timer, now, onPause, onResume, onDismiss }) {
+  const { status } = timer
+  const clock = formatClock(Math.ceil(timeLeftMs(timer, now) / 1000))
+
+  if (status === 'done') {
+    return (
       <button
         type='button'
-        onClick={e => {
-          e.stopPropagation()
-          if (!done) toggleRunning()
-        }}
-        disabled={done}
-        className={`step-timer__btn-main${done ? ' step-timer__btn-main--done' : ''}${running && !done ? ' step-timer__btn-main--running' : ''}`}
+        className='step-timer-badge step-timer-badge--done'
+        onClick={stopping(onDismiss)}
+        aria-label={t('timer.dismiss')}
       >
-        {done ? 'הסתיים ✓' : running ? 'השהה' : 'התחל'}
+        <ClockIcon />
+        <span className='step-timer-badge__time' role='status'>
+          {t('timer.done')}
+        </span>
       </button>
-      {!done && (
-        <button
-          type='button'
-          onClick={e => {
-            e.stopPropagation()
-            reset()
-          }}
-          className='step-timer__btn-reset'
-          aria-label='אפס טיימר'
-        >
-          ↺
-        </button>
-      )}
-    </div>
+    )
+  }
+
+  const running = status === 'running'
+  return (
+    <button
+      type='button'
+      className={`step-timer-badge${running ? '' : ' step-timer-badge--paused'}`}
+      onClick={stopping(running ? onPause : onResume)}
+      aria-label={t(running ? 'timer.pause' : 'timer.resume', { time: clock })}
+    >
+      <span className='step-timer-badge__icons'>
+        <ClockIcon />
+        <PlayPauseIcon playing={running} />
+      </span>
+      <span className='step-timer-badge__time' dir='ltr' role='timer'>
+        {clock}
+      </span>
+    </button>
   )
 }

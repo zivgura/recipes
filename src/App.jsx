@@ -3,6 +3,7 @@ import { MainPage } from './pages/MainPage/MainPage.jsx'
 import { LoadingPage } from './pages/LoadingPage/LoadingPage.jsx'
 import { LoginPage } from './pages/LoginPage/LoginPage.jsx'
 import { RecipePage } from './pages/RecipePage/RecipePage.jsx'
+import { TimerDock } from './components/TimerDock/TimerDock.jsx'
 import { useRecipes } from './hooks/useRecipes.js'
 
 import './styles/App.css'
@@ -17,6 +18,9 @@ export default function App() {
   })
   const [page, setPage] = useState('main')
   const [selected, setSelected] = useState(null)
+  // Step to show, from the timer bar. A new object on every tap, so tapping
+  // the same timer again shows its step again.
+  const [stepFocus, setStepFocus] = useState(null)
 
   const {
     status,
@@ -54,6 +58,7 @@ export default function App() {
   }, [])
 
   const openRecipe = r => {
+    setStepFocus(null)
     setSelected(r)
     setPage('recipe')
     try {
@@ -64,6 +69,16 @@ export default function App() {
       )
     } catch {}
     window.scrollTo(0, 0)
+  }
+
+  // Opens the timer's recipe on its instructions, scrolled to the step.
+  const openTimerStep = timer => {
+    if (selected?.id !== timer.recipeId || page !== 'recipe') {
+      const recipe = recipes.find(r => r.id === timer.recipeId)
+      if (!recipe) return
+      openRecipe(recipe)
+    }
+    setStepFocus({ stepId: timer.stepId })
   }
 
   const goBack = () => {
@@ -94,7 +109,14 @@ export default function App() {
           logout={logout}
         />
       ) : (
-        selected && <RecipePage recipe={selected} onBack={goBack} />
+        selected && (
+          <RecipePage
+            key={selected.id}
+            recipe={selected}
+            onBack={goBack}
+            focusStep={stepFocus}
+          />
+        )
       )
     ) : null
 
@@ -150,6 +172,8 @@ export default function App() {
       )}
 
       {status === 'ready' && <>{mainContent}</>}
+
+      {status === 'ready' && <TimerDock onOpenTimer={openTimerStep} />}
     </>
   )
 }
