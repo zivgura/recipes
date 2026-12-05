@@ -15,10 +15,51 @@
   box-shadow: none;
 }
 
+/* A started timer: the border drains as the progress bar. Two pixels wider
+   than the plain border, so padding gives back one to keep the text still. */
+.recipe-step--timing,
+.recipe-step--timer-done {
+  padding: 14px 15px;
+  border: 2px solid transparent;
+}
+
+.recipe-step--timing {
+  background:
+    linear-gradient(var(--background-white), var(--background-white))
+      padding-box,
+    conic-gradient(
+        var(--primary-accent) var(--timer-progress, 360deg),
+        var(--border-lighter) 0
+      )
+      border-box;
+}
+
+.recipe-step--timer-paused {
+  background:
+    linear-gradient(var(--background-white), var(--background-white))
+      padding-box,
+    conic-gradient(
+        var(--primary-mid) var(--timer-progress, 360deg),
+        var(--border-lighter) 0
+      )
+      border-box;
+}
+
+.recipe-step--timer-done {
+  border-color: var(--primary-accent);
+}
+
 .recipe-step__row {
   display: flex;
   gap: 12px;
   align-items: flex-start;
+}
+
+.recipe-step__aside {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
 
 .recipe-step__badge {

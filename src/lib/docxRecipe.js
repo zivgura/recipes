@@ -1,4 +1,5 @@
 import { RecipeSchema } from '../schemas/recipeSchema.js'
+import { parseStepTimer } from './stepTimer.js'
 import { assignStepSections } from './stepSections.js'
 import {
   isIngredientSubHeader,
@@ -283,7 +284,7 @@ function paragraphChunksToSteps(block, sectionIdx) {
   return chunks.map((paragraph, i) => ({
     id: `s${sectionIdx}-${i}`,
     text: paragraph.replace(/\n/g, ' '),
-    timer: null,
+    timer: parseStepTimer(paragraph),
     warning: null
   }))
 }
@@ -349,7 +350,7 @@ function parseInstructionSections(lines) {
         {
           id: `s${i}-0`,
           text: text || '(ריק)',
-          timer: null,
+          timer: parseStepTimer(text),
           warning: null
         }
       ]
